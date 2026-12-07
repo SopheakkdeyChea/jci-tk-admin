@@ -395,6 +395,15 @@ class BannerTests(Base):
             self.assertFalse(banner.image3)
             self.assertTrue(banner.image)  # the main photo stays
 
+    def test_pictures_are_resized_only_on_cloudinary(self):
+        from website.images import resized
+        url = "https://res.cloudinary.com/demo/image/upload/v1/media/board/a.jpg"
+        self.assertEqual(resized(url, 480), "https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,w_480,c_limit/v1/media/board/a.jpg")
+        self.assertEqual(resized(resized(url, 480), 900), resized(url, 480))  # never sized twice
+        self.assertEqual(resized("http://x/media/a.jpg", 480), "http://x/media/a.jpg")
+        self.assertEqual(resized("", 480), "")
+        self.assertIsNone(resized(None, 480))
+
     def test_at_most_five_public_banners(self):
         import tempfile
         with self.settings(MEDIA_ROOT=tempfile.mkdtemp()):

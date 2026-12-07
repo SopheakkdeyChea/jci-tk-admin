@@ -15,6 +15,7 @@ from rest_framework.views import APIView
 from membership.models import MembershipApplication
 
 from . import models, telegram
+from .images import resized
 from .serializers import (BoardMemberSerializer, NewsSerializer, PresidentMessageSerializer, ProjectSerializer,
                           SiteSettingsSerializer, SponsorSerializer)
 
@@ -161,10 +162,11 @@ def public_banners(request):
     )[:MAX_PUBLIC_BANNERS]
     def pictures(b):
         files = [b.image] + ([b.image2, b.image3] if b.style == "spotlight" else [])
-        return [request.build_absolute_uri(f.url) for f in files if f]
+        width = 900 if b.style == "spotlight" else 1600  # portraits are shown small, wide photos fill the screen
+        return [resized(request.build_absolute_uri(f.url), width) for f in files if f]
 
     return [
-        {"id": b.id, "image": request.build_absolute_uri(b.image.url), "images": pictures(b), "focus": b.focus, "style": b.style,
+        {"id": b.id, "image": pictures(b)[0], "images": pictures(b), "focus": b.focus, "style": b.style,
          "title": b.title, "title_kh": b.title_kh, "subtitle": b.subtitle, "subtitle_kh": b.subtitle_kh,
          "button_text": b.button_text, "button_text_kh": b.button_text_kh, "button_link": b.button_link}
         for b in rows
@@ -188,7 +190,7 @@ class PublicContent(Public, APIView):
     def get(self, request):
         context = {"request": request}  # makes picture addresses absolute
         messages = models.PresidentMessage.objects.filter(status="Published").select_related("year")
-        response = Response({
+        data = {
             "today": timezone.localdate().isoformat(),
             "events": public_events(request),
             "banners": public_banners(request),
@@ -199,7 +201,13 @@ class PublicContent(Public, APIView):
             "president_messages": PresidentMessageSerializer(messages, many=True).data,
             "sponsors": SponsorSerializer(models.Sponsor.objects.filter(shown=True), many=True, context=context).data,
             "settings": public_settings(),
-        })
+        }
+        # smaller, lighter copies of the pictures: the website shows them small, so full-size files only slow it down
+        for key, field, width in (("events", "image", 900), ("projects", "image", 900), ("news", "image", 900),
+                                  ("board", "photo", 480), ("sponsors", "logo", 440)):
+            for row in data[key]:
+                row[field] = resized(row.get(field), width)
+        response = Response(data)
         response["Cache-Control"] = "no-cache"  # a saved change shows on the next page load
         return response
 
