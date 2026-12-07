@@ -12,7 +12,7 @@ from config.api import AdminViewSet
 from .invitations import send_invitation
 from .models import Area, Role, RolePermission, User, UserStatus
 from .permissions import IsAdministrator
-from .serializers import LoginSerializer, MeSerializer, SetPasswordSerializer, UserSerializer
+from .serializers import LoginSerializer, MeSerializer, ProfileSerializer, SetPasswordSerializer, UserSerializer
 
 
 class LoginView(TokenObtainPairView):
@@ -23,7 +23,14 @@ class LoginView(TokenObtainPairView):
 
 class MeView(APIView):
     def get(self, request):
-        return Response(MeSerializer(request.user).data)
+        return Response(MeSerializer(request.user, context={"request": request}).data)
+
+    def patch(self, request):
+        """Name and photo only. Role, email and status are changed by an administrator."""
+        serializer = ProfileSerializer(request.user, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(MeSerializer(request.user, context={"request": request}).data)
 
 
 class SetPasswordView(APIView):

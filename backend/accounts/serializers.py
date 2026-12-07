@@ -5,6 +5,8 @@ from django.utils.http import urlsafe_base64_decode
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
+from website.images import resized
+
 from .models import User, UserStatus
 
 
@@ -16,13 +18,30 @@ class LoginSerializer(TokenObtainPairSerializer):
 
 class MeSerializer(serializers.ModelSerializer):
     areas = serializers.SerializerMethodField()
+    photo = serializers.SerializerMethodField()
 
     class Meta:
         model = User
-        fields = ["id", "name", "email", "role", "areas"]
+        fields = ["id", "name", "email", "role", "areas", "photo"]
 
     def get_areas(self, user):
         return user.areas()
+
+    def get_photo(self, user):
+        if not user.photo:
+            return None
+        url = user.photo.url
+        request = self.context.get("request")
+        return resized(request.build_absolute_uri(url) if request and url.startswith("/") else url, 160)
+
+
+class ProfileSerializer(serializers.ModelSerializer):
+    """What a signed-in person may change about themselves."""
+
+    class Meta:
+        model = User
+        fields = ["name", "photo"]
+        extra_kwargs = {"photo": {"allow_null": True}}
 
 
 class UserSerializer(serializers.ModelSerializer):

@@ -2,6 +2,8 @@ from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.contrib.auth.models import PermissionsMixin
 from django.db import models
 
+from website.models import check_image_size
+
 
 class Role(models.TextChoices):
     ADMINISTRATOR = "Administrator"
@@ -49,6 +51,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     name = models.CharField(max_length=120)
     role = models.CharField(max_length=30, choices=Role.choices, default=Role.EDITOR)
     status = models.CharField(max_length=10, choices=UserStatus.choices, default=UserStatus.INVITED)
+    photo = models.ImageField(upload_to="users/", blank=True, validators=[check_image_size])
     is_staff = models.BooleanField(default=False)  # access to /django-admin/ only
     created_at = models.DateTimeField(auto_now_add=True)
 

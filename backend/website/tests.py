@@ -455,3 +455,23 @@ class AboutPageTests(Base):
     def test_about_needs_the_content_area(self):
         self.client.force_authenticate(self.user("Treasurer"))
         self.assertEqual(self.client.get("/api/admin/about/").status_code, 403)
+
+
+class ProfileTests(Base):
+    def test_user_can_change_own_name_and_photo_only(self):
+        import io, tempfile
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+        buffer = io.BytesIO(); Image.new("RGB", (4, 4)).save(buffer, "PNG")
+        editor = self.user("Editor")
+        self.client.force_authenticate(editor)
+        with self.settings(MEDIA_ROOT=tempfile.mkdtemp()):
+            photo = SimpleUploadedFile("me.png", buffer.getvalue(), content_type="image/png")
+            response = self.client.patch("/api/auth/me/", {"name": "New Name", "role": "Administrator", "photo": photo}, format="multipart")
+            self.assertEqual(response.status_code, 200)
+            self.assertTrue(response.json()["photo"])
+            editor.refresh_from_db()
+            self.assertEqual((editor.name, editor.role), ("New Name", "Editor"))  # the role cannot be changed here
+            self.assertEqual(self.client.patch("/api/auth/me/", {"photo": ""}, format="multipart").status_code, 200)
+            editor.refresh_from_db()
+            self.assertFalse(editor.photo)

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import Icon from './icons.jsx';
+import ProfileDialog from './ProfileDialog.jsx';
 import { useTheme } from './theme.js';
 
 const SITE = import.meta.env.VITE_PUBLIC_SITE_URL || 'http://localhost:5173';
@@ -9,6 +10,7 @@ export default function Layout({ items, badges, user, toast, onDismiss, onSignOu
   const [open, setOpen] = useState(false);
   const [theme, toggleTheme] = useTheme();
   const [menu, setMenu] = useState(false);
+  const [profile, setProfile] = useState(false);
   const meRef = useRef(null);
   const { pathname } = useLocation();
   const page = items.find((n) => n.path === pathname) || items[0];
@@ -61,13 +63,14 @@ export default function Layout({ items, badges, user, toast, onDismiss, onSignOu
             <a className="btn" href={SITE} target="_blank" rel="noreferrer">View website <Icon name="external" size={16} /></a>
             <div className="me" ref={meRef}>
               <button type="button" className="me-pill" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
-                <span className="avatar" aria-hidden="true">{initials}</span>
+                <span className="avatar" aria-hidden="true">{user.photo ? <img src={user.photo} alt="" /> : initials}</span>
                 <strong>{user.name}</strong>
                 <svg className="me-caret" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
               </button>
               {menu && (
                 <div className="me-menu" role="menu">
                   <div className="me-role">{user.role}</div>
+                  <button type="button" role="menuitem" onClick={() => { setMenu(false); setProfile(true); }}><Icon name="users" size={16} /> My profile</button>
                   <button type="button" role="menuitem" onClick={onSignOut}><Icon name="logout" size={16} /> Log out</button>
                 </div>
               )}
@@ -82,6 +85,7 @@ export default function Layout({ items, badges, user, toast, onDismiss, onSignOu
         )}
         {children}
       </main>
+      {profile && <ProfileDialog user={user} onClose={() => setProfile(false)} />}
     </div>
   );
 }
