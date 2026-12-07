@@ -162,7 +162,7 @@ def public_banners(request):
     )[:MAX_PUBLIC_BANNERS]
     def pictures(b):
         files = [b.image] + ([b.image2, b.image3] if b.style == "spotlight" else [])
-        width = 900 if b.style == "spotlight" else 1600  # portraits are shown small, wide photos fill the screen
+        width = {"spotlight": 900, "rings": 1100}.get(b.style, 1600)  # portraits are shown small, wide photos fill the screen
         return [resized(request.build_absolute_uri(f.url), width) for f in files if f]
 
     return [
