@@ -1,1 +1,1 @@
-/* /index.html 200
+# Page refresh is handled by not_found_handling in wrangler.jsonc, so no rules are needed here.
