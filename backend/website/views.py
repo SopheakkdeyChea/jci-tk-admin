@@ -146,6 +146,27 @@ class BannerViewSet(ContentViewSet):
     search_fields = ("title", "title_kh", "subtitle")
 
 
+class AboutMilestoneViewSet(ContentViewSet):
+    queryset = models.AboutMilestone.objects.all()
+    serializer_class = serializers.AboutMilestoneSerializer
+    status_field = None
+    search_fields = ("label", "text")
+
+
+class AboutPageView(APIView):
+    permission_classes = [AreaPermission]
+    area = "content"
+
+    def get(self, request):
+        return Response(serializers.AboutPageSerializer(models.AboutPage.load(), context={"request": request}).data)
+
+    def patch(self, request):
+        serializer = serializers.AboutPageSerializer(models.AboutPage.load(), data=request.data, partial=True, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
+
 class SponsorViewSet(AdminViewSet):
     queryset = models.Sponsor.objects.all()
     serializer_class = serializers.SponsorSerializer

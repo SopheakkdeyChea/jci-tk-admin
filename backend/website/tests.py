@@ -438,3 +438,20 @@ class BannerTests(Base):
         self.assertEqual(self.client.get("/api/admin/banners/").status_code, 401)
         self.client.force_authenticate(self.user("Treasurer"))
         self.assertEqual(self.client.get("/api/admin/banners/").status_code, 403)
+
+
+class AboutPageTests(Base):
+    def test_about_is_editable_and_public(self):
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(self.client.patch("/api/admin/about/", {"vision": "A new vision", "item2_title": "Service"}, format="json").status_code, 200)
+        self.client.post("/api/admin/about-milestones/", {"label": "2027", "text": "Next step", "order": 2}, format="json")
+        self.client.post("/api/admin/about-milestones/", {"label": "2020", "text": "Founded", "order": 1}, format="json")
+        self.client.force_authenticate(None)
+        about = self.client.get("/api/public/content/").json()["about"]
+        self.assertEqual(about["vision"], "A new vision")
+        self.assertEqual(about["intro"], "")  # blank: the website keeps its own wording
+        self.assertEqual([m["label"] for m in about["milestones"]], ["2020", "2027"])
+
+    def test_about_needs_the_content_area(self):
+        self.client.force_authenticate(self.user("Treasurer"))
+        self.assertEqual(self.client.get("/api/admin/about/").status_code, 403)

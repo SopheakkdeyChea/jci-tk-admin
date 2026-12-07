@@ -13,6 +13,7 @@ router.register("registrations", website.RegistrationViewSet)
 router.register("projects", website.ProjectViewSet)
 router.register("news", website.NewsViewSet)
 router.register("banners", website.BannerViewSet)
+router.register("about-milestones", website.AboutMilestoneViewSet)
 router.register("sponsors", website.SponsorViewSet)
 router.register("sponsor-enquiries", website.SponsorEnquiryViewSet)
 router.register("members", membership.MemberViewSet)
@@ -23,6 +24,7 @@ router.register("users", accounts.UserViewSet)
 urlpatterns = [
     path("dashboard/", website.DashboardView.as_view()),
     path("president-message/", website.PresidentMessageView.as_view()),
+    path("about/", website.AboutPageView.as_view()),
     path("settings/", website.SettingsView.as_view()),
     path("role-permissions/", accounts.RolePermissionView.as_view()),
 ] + router.urls

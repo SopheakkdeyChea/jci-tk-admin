@@ -17,7 +17,7 @@ from membership.models import MembershipApplication
 from . import models, telegram
 from .images import resized
 from .serializers import (BoardMemberSerializer, NewsSerializer, PresidentMessageSerializer, ProjectSerializer,
-                          SiteSettingsSerializer, SponsorSerializer)
+                          SiteSettingsSerializer, SponsorSerializer, AboutPageSerializer, AboutMilestoneSerializer)
 
 
 class Public:
@@ -179,6 +179,14 @@ def public_settings():
     return data
 
 
+def public_about(request):
+    about = AboutPageSerializer(models.AboutPage.load(), context={"request": request}).data
+    data = dict(about)
+    data["team_photo"] = resized(about.get("team_photo"), 1400)
+    data["milestones"] = AboutMilestoneSerializer(models.AboutMilestone.objects.all(), many=True).data
+    return data
+
+
 class PublicEvents(Public, APIView):
     def get(self, request):
         return Response(public_events(request))
@@ -201,6 +209,7 @@ class PublicContent(Public, APIView):
             "president_messages": PresidentMessageSerializer(messages, many=True).data,
             "sponsors": SponsorSerializer(models.Sponsor.objects.filter(shown=True), many=True, context=context).data,
             "settings": public_settings(),
+            "about": public_about(request),
         }
         # smaller, lighter copies of the pictures: the website shows them small, so full-size files only slow it down
         for key, field, width in (("events", "image", 900), ("projects", "image", 900), ("news", "image", 900),

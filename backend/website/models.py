@@ -282,3 +282,54 @@ class SiteSettings(models.Model):
     @classmethod
     def load(cls):
         return cls.objects.get_or_create(pk=1)[0]
+
+
+class AboutPage(models.Model):
+    """One row only. A blank field means the website keeps its built-in wording."""
+
+    intro = models.TextField(blank=True)
+    intro_kh = models.TextField(blank=True)
+    team_photo = models.ImageField(upload_to="about/", blank=True, validators=[check_image_size])
+    vision = models.TextField(blank=True)
+    vision_kh = models.TextField(blank=True)
+    mission = models.TextField(blank=True)
+    mission_kh = models.TextField(blank=True)
+    item1_title = models.CharField(max_length=80, blank=True)
+    item1_title_kh = models.CharField(max_length=160, blank=True)
+    item1_text = models.CharField(max_length=300, blank=True)
+    item1_text_kh = models.CharField(max_length=600, blank=True)
+    item2_title = models.CharField(max_length=80, blank=True)
+    item2_title_kh = models.CharField(max_length=160, blank=True)
+    item2_text = models.CharField(max_length=300, blank=True)
+    item2_text_kh = models.CharField(max_length=600, blank=True)
+    item3_title = models.CharField(max_length=80, blank=True)
+    item3_title_kh = models.CharField(max_length=160, blank=True)
+    item3_text = models.CharField(max_length=300, blank=True)
+    item3_text_kh = models.CharField(max_length=600, blank=True)
+    item4_title = models.CharField(max_length=80, blank=True)
+    item4_title_kh = models.CharField(max_length=160, blank=True)
+    item4_text = models.CharField(max_length=300, blank=True)
+    item4_text_kh = models.CharField(max_length=600, blank=True)
+
+    class Meta:
+        verbose_name_plural = "about page"
+
+    @classmethod
+    def load(cls):
+        return cls.objects.get_or_create(pk=1)[0]
+
+
+class AboutMilestone(Timestamped):
+    """One line of "Our journey" on the About page."""
+
+    label = models.CharField(max_length=40, help_text="A year or date, such as 2026")
+    label_kh = models.CharField(max_length=80, blank=True)
+    text = models.CharField(max_length=300)
+    text_kh = models.CharField(max_length=600, blank=True)
+    order = models.PositiveIntegerField(default=0, help_text="Smaller numbers come first")
+
+    class Meta:
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return f"{self.label}: {self.text}"

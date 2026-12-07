@@ -4,6 +4,7 @@ import { api, hasSession, logout, setOnExpired } from './api/client.js';
 import Layout from './components/Layout.jsx';
 import { AppContext } from './context.js';
 import { allowed, NAV } from './nav.js';
+import About from './pages/About.jsx';
 import Applications from './pages/Applications.jsx';
 import Banners from './pages/Banners.jsx';
 import Board from './pages/Board.jsx';
@@ -22,7 +23,7 @@ import Sponsors from './pages/Sponsors.jsx';
 import Users from './pages/Users.jsx';
 
 const PAGES = {
-  '/': Dashboard, '/president-message': President, '/board': Board, '/banners': Banners, '/events': Events, '/registrations': Registrations,
+  '/': Dashboard, '/president-message': President, '/board': Board, '/banners': Banners, '/about': About, '/events': Events, '/registrations': Registrations,
   '/projects': Projects, '/news': News, '/sponsors': Sponsors, '/members': Members, '/applications': Applications,
   '/payments': Payments, '/users': Users, '/settings': Settings,
 };

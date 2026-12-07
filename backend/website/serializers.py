@@ -101,3 +101,16 @@ class SiteSettingsSerializer(serializers.ModelSerializer):
     class Meta:
         model = models.SiteSettings
         exclude = ["id"]
+
+
+class AboutPageSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = models.AboutPage
+        exclude = ["id"]
+        extra_kwargs = {"team_photo": {"allow_null": True}}
+
+
+class AboutMilestoneSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = models.AboutMilestone
+        exclude = ["created_at", "updated_at"]
