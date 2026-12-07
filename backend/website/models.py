@@ -187,6 +187,8 @@ class Banner(Timestamped):
 
     style = models.CharField(max_length=10, choices=STYLES, default="photo")
     image = models.ImageField(upload_to="banners/", validators=[check_image_size])
+    image2 = models.ImageField(upload_to="banners/", blank=True, validators=[check_image_size], help_text="Spotlight only: second portrait")
+    image3 = models.ImageField(upload_to="banners/", blank=True, validators=[check_image_size], help_text="Spotlight only: third portrait")
     focus = models.CharField(max_length=6, choices=FOCUS, default="center", help_text="Which part of the photo stays visible on phones")
     title = models.CharField(max_length=120, blank=True)
     title_kh = models.CharField(max_length=240, blank=True)

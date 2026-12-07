@@ -159,8 +159,12 @@ def public_banners(request):
     rows = models.Banner.objects.filter(active=True).filter(
         Q(start_date__isnull=True) | Q(start_date__lte=today), Q(end_date__isnull=True) | Q(end_date__gte=today)
     )[:MAX_PUBLIC_BANNERS]
+    def pictures(b):
+        files = [b.image] + ([b.image2, b.image3] if b.style == "spotlight" else [])
+        return [request.build_absolute_uri(f.url) for f in files if f]
+
     return [
-        {"id": b.id, "image": request.build_absolute_uri(b.image.url), "focus": b.focus, "style": b.style,
+        {"id": b.id, "image": request.build_absolute_uri(b.image.url), "images": pictures(b), "focus": b.focus, "style": b.style,
          "title": b.title, "title_kh": b.title_kh, "subtitle": b.subtitle, "subtitle_kh": b.subtitle_kh,
          "button_text": b.button_text, "button_text_kh": b.button_text_kh, "button_link": b.button_link}
         for b in rows

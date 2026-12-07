@@ -371,6 +371,15 @@ class BannerTests(Base):
             rows = self.client.get("/api/public/content/").json()["banners"]
         self.assertEqual([r["style"] for r in rows], ["photo", "spotlight"])
 
+    def test_spotlight_extra_portraits(self):
+        import tempfile
+        with self.settings(MEDIA_ROOT=tempfile.mkdtemp()):
+            self.make(title="Spot", style="spotlight", image2=self.png("c.png"), image3=self.png("d.png"))
+            self.make(title="Plain", order=2, image2=self.png("e.png"))
+            rows = self.client.get("/api/public/content/").json()["banners"]
+        self.assertEqual(len(rows[0]["images"]), 3)
+        self.assertEqual(len(rows[1]["images"]), 1)  # extra portraits belong to Spotlight only
+
     def test_at_most_five_public_banners(self):
         import tempfile
         with self.settings(MEDIA_ROOT=tempfile.mkdtemp()):
