@@ -1,0 +1,33 @@
+import { Link } from 'react-router-dom';
+import ResourcePage from '../components/ResourcePage.jsx';
+import { formatDate, Pill } from '../components/ui.jsx';
+
+const CATEGORIES = ['Training', 'Members', 'Community', 'Business', 'International'];
+
+const FIELDS = [
+  { name: 'title', label: 'Title (English)', required: true, wide: true },
+  { name: 'title_kh', label: 'Title (Khmer)', wide: true, lang: 'km' },
+  { name: 'date', label: 'Date', type: 'date', required: true },
+  { name: 'time', label: 'Start time', type: 'time' },
+  { name: 'venue', label: 'Venue (English)', wide: true },
+  { name: 'venue_kh', label: 'Venue (Khmer)', wide: true, lang: 'km' },
+  { name: 'category', label: 'Category', type: 'select', options: CATEGORIES },
+  { name: 'capacity', label: 'Seats', type: 'number', required: true },
+  { name: 'status', label: 'Status', type: 'select', options: ['Draft', 'Published'] },
+  { name: 'sample', label: 'Sample label', type: 'boolean', labels: ['Yes', 'No'] },
+  { name: 'link', label: 'News link (shown on past events)', type: 'url', wide: true, placeholder: 'https://' },
+];
+
+export default function Events() {
+  return (
+    <ResourcePage endpoint="/api/admin/events/" noun="event" statuses={['Published', 'Draft']} searchable="Search events"
+      fields={FIELDS} defaults={{ time: '08:30', category: 'Training', capacity: 30, status: 'Draft', sample: false }}
+      columns={[
+        ['Date', (e) => <span className="nowrap">{formatDate(e.date)}</span>],
+        ['Event', (e) => <strong>{e.title}</strong>],
+        ['Category', (e) => e.category],
+        ['Registered', (e) => <Link className="nowrap" to={`/registrations?event=${e.id}`}>{e.registered} / {e.capacity}</Link>],
+        ['Status', (e) => <Pill value={e.status} />],
+      ]} />
+  );
+}

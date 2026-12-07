@@ -1,0 +1,1177 @@
+{
+  "info": {
+    "name": "JCI Toul Kork Admin API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "email",
+      "value": ""
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "access",
+      "value": ""
+    },
+    {
+      "key": "refresh",
+      "value": ""
+    },
+    {
+      "key": "board_year_id",
+      "value": "1"
+    },
+    {
+      "key": "board_member_id",
+      "value": "1"
+    },
+    {
+      "key": "event_id",
+      "value": "1"
+    },
+    {
+      "key": "registration_id",
+      "value": "1"
+    },
+    {
+      "key": "project_id",
+      "value": "1"
+    },
+    {
+      "key": "news_id",
+      "value": "1"
+    },
+    {
+      "key": "sponsor_id",
+      "value": "1"
+    },
+    {
+      "key": "enquiry_id",
+      "value": "1"
+    },
+    {
+      "key": "member_id",
+      "value": "1"
+    },
+    {
+      "key": "application_id",
+      "value": "1"
+    },
+    {
+      "key": "payment_id",
+      "value": "1"
+    },
+    {
+      "key": "user_id",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/auth/login/",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.access) { pm.collectionVariables.set('access', data.access); pm.collectionVariables.set('refresh', data.refresh); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Refresh token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/auth/refresh/",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"{{refresh}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/auth/me/"
+          }
+        },
+        {
+          "name": "Set password (invitation)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/auth/set-password/",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"uid\": \"\",\n  \"token\": \"\",\n  \"password\": \"\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard",
+      "item": [
+        {
+          "name": "Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/admin/dashboard/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "President message",
+      "item": [
+        {
+          "name": "Get",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/admin/president-message/?year=2026"
+          }
+        },
+        {
+          "name": "Publish",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/president-message/?year=2026",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"publish\",\n  \"head_en\": \"Headline\",\n  \"body_en\": \"Message\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Save draft",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/president-message/?year=2026",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"draft\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Board",
+      "item": [
+        {
+          "name": "List years",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/admin/board-years/"
+          }
+        },
+        {
+          "name": "Add next year",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/board-years/",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        },
+        {
+          "name": "Delete empty year",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/admin/board-years/{{board_year_id}}/"
+          }
+        },
+        {
+          "name": "List",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/admin/board-members/?year=2026"
+          }
+        },
+        {
+          "name": "Get one",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/admin/board-members/{{board_member_id}}/"
+          }
+        },
+        {
+          "name": "Create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/board-members/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"year\": 2026,\n  \"name\": \"Name\",\n  \"role\": \"Director\",\n  \"group\": \"Directors\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/board-members/{{board_member_id}}/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"year\": 2026,\n  \"name\": \"Name\",\n  \"role\": \"Director\",\n  \"group\": \"Directors\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/admin/board-members/{{board_member_id}}/"
+          }
+        },
+        {
+          "name": "Upload photo",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{base_url}}/api/admin/board-members/{{board_member_id}}/",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "photo",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Events",
+      "item": [
+        {
+          "name": "List",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/admin/events/?status=Published&search="
+          }
+        },
+        {
+          "name": "Get one",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/admin/events/{{event_id}}/"
+          }
+        },
+        {
+          "name": "Create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/events/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"New event\",\n  \"date\": \"2027-06-01\",\n  \"time\": \"08:30\",\n  \"capacity\": 30,\n  \"status\": \"Draft\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/events/{{event_id}}/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"New event\",\n  \"date\": \"2027-06-01\",\n  \"time\": \"08:30\",\n  \"capacity\": 30,\n  \"status\": \"Draft\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/admin/events/{{event_id}}/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Registrations",
+      "item": [
+        {
+          "name": "List",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/admin/registrations/?event={{event_id}}&status=Pending"
+          }
+        },
+        {
+          "name": "Change status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/registrations/{{registration_id}}/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Confirmed\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Export CSV",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/admin/registrations/export/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Projects",
+      "item": [
+        {
+          "name": "List",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/admin/projects/"
+          }
+        },
+        {
+          "name": "Get one",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/admin/projects/{{project_id}}/"
+          }
+        },
+        {
+          "name": "Create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/projects/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"New project\",\n  \"area\": \"Community Impact\",\n  \"status\": \"Planned\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/projects/{{project_id}}/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"New project\",\n  \"area\": \"Community Impact\",\n  \"status\": \"Planned\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/admin/projects/{{project_id}}/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "News",
+      "item": [
+        {
+          "name": "List",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/admin/news/"
+          }
+        },
+        {
+          "name": "Get one",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/admin/news/{{news_id}}/"
+          }
+        },
+        {
+          "name": "Create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/news/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Headline\",\n  \"date\": \"2026-12-06\",\n  \"status\": \"Draft\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/news/{{news_id}}/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Headline\",\n  \"date\": \"2026-12-06\",\n  \"status\": \"Draft\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/admin/news/{{news_id}}/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sponsors",
+      "item": [
+        {
+          "name": "List",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/admin/sponsors/"
+          }
+        },
+        {
+          "name": "Get one",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/admin/sponsors/{{sponsor_id}}/"
+          }
+        },
+        {
+          "name": "Create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/sponsors/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Company\",\n  \"tier\": \"In-Kind Sponsor\",\n  \"shown\": false\n}"
+            }
+          }
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/sponsors/{{sponsor_id}}/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Company\",\n  \"tier\": \"In-Kind Sponsor\",\n  \"shown\": false\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/admin/sponsors/{{sponsor_id}}/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sponsor enquiries",
+      "item": [
+        {
+          "name": "List",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/admin/sponsor-enquiries/"
+          }
+        },
+        {
+          "name": "Mark contacted",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/admin/sponsor-enquiries/{{enquiry_id}}/contacted/"
+          }
+        },
+        {
+          "name": "Add as sponsor",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/admin/sponsor-enquiries/{{enquiry_id}}/convert/"
+          }
+        },
+        {
+          "name": "Decline",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/admin/sponsor-enquiries/{{enquiry_id}}/decline/"
+          }
+        },
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/admin/sponsor-enquiries/{{enquiry_id}}/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Members",
+      "item": [
+        {
+          "name": "List",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/admin/members/?status=Active&search="
+          }
+        },
+        {
+          "name": "Get one",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/admin/members/{{member_id}}/"
+          }
+        },
+        {
+          "name": "Create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/members/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Name\",\n  \"phone\": \"012 000 000\",\n  \"status\": \"Active\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/members/{{member_id}}/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Name\",\n  \"phone\": \"012 000 000\",\n  \"status\": \"Active\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/admin/members/{{member_id}}/"
+          }
+        },
+        {
+          "name": "Export CSV",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/admin/members/export/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Applications",
+      "item": [
+        {
+          "name": "List",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/admin/applications/?status=New"
+          }
+        },
+        {
+          "name": "Get one",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/admin/applications/{{application_id}}/"
+          }
+        },
+        {
+          "name": "Approve",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/admin/applications/{{application_id}}/approve/"
+          }
+        },
+        {
+          "name": "Invite to interview",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/admin/applications/{{application_id}}/interview/"
+          }
+        },
+        {
+          "name": "Reject",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/admin/applications/{{application_id}}/reject/"
+          }
+        },
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/admin/applications/{{application_id}}/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Payments",
+      "item": [
+        {
+          "name": "List",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/admin/payments/?status=Pending"
+          }
+        },
+        {
+          "name": "Get one",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/admin/payments/{{payment_id}}/"
+          }
+        },
+        {
+          "name": "Create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/payments/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"member\": 1,\n  \"kind\": \"Membership fee\",\n  \"amount\": \"40\",\n  \"method\": \"KHQR\",\n  \"date\": \"2026-12-06\",\n  \"status\": \"Pending\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/payments/{{payment_id}}/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"member\": 1,\n  \"kind\": \"Membership fee\",\n  \"amount\": \"40\",\n  \"method\": \"KHQR\",\n  \"date\": \"2026-12-06\",\n  \"status\": \"Pending\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/admin/payments/{{payment_id}}/"
+          }
+        },
+        {
+          "name": "Mark paid",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/admin/payments/{{payment_id}}/mark-paid/"
+          }
+        },
+        {
+          "name": "Member options",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/admin/payments/member-options/"
+          }
+        },
+        {
+          "name": "Default fee",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/admin/payments/defaults/"
+          }
+        },
+        {
+          "name": "Export CSV",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/admin/payments/export/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users and roles",
+      "item": [
+        {
+          "name": "List users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/admin/users/"
+          }
+        },
+        {
+          "name": "Invite user",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/users/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Name\",\n  \"email\": \"person@example.com\",\n  \"role\": \"Editor\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Update user",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/users/{{user_id}}/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"Treasurer\"\n}"
+            }
+          }
+        },
+        {
+          "name": "New password link",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/admin/users/{{user_id}}/invite/"
+          }
+        },
+        {
+          "name": "Delete user",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/admin/users/{{user_id}}/"
+          }
+        },
+        {
+          "name": "Role permissions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/admin/role-permissions/"
+          }
+        },
+        {
+          "name": "Change permission",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/role-permissions/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"Editor\",\n  \"area\": \"payments\",\n  \"allowed\": false\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Settings",
+      "item": [
+        {
+          "name": "Get",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/admin/settings/"
+          }
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/settings/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"membership_fee\": \"40\",\n  \"stat_members\": 80\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Public website forms",
+      "item": [
+        {
+          "name": "Event registration",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/event-registrations/",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_title\": \"Public Speaking Workshop\",\n  \"full_name\": \"Name\",\n  \"phone_number\": \"012 000 000\",\n  \"email\": \"person@example.com\",\n  \"company_or_school\": \"\",\n  \"you_are\": \"Guest\",\n  \"notes_or_special\": \"\",\n  \"consent\": \"on\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Membership application",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/membership-applications/",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Name\",\n  \"name_in_khmer\": \"\",\n  \"date_of_birth\": \"2000-01-01\",\n  \"phone_number\": \"012 000 000\",\n  \"email\": \"person@example.com\",\n  \"occupation_company\": \"\",\n  \"area_that_interests\": \"Community Impact\",\n  \"why_do_you\": \"\",\n  \"consent\": \"on\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Sponsor enquiry",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/sponsor-enquiries/",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"company_or_organisation\": \"Company\",\n  \"contact_person\": \"Name\",\n  \"position\": \"\",\n  \"phone_number\": \"012 000 000\",\n  \"email\": \"person@example.com\",\n  \"type_of_support\": \"Main Sponsor\",\n  \"message\": \"\",\n  \"consent\": \"on\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Public website content",
+      "item": [
+        {
+          "name": "Everything for the website",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/public/content/",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Events",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/public/events/",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Projects",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/public/projects/",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "News",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/public/news/",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Sponsors",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/public/sponsors/",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Board",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/public/board/",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "President message",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/public/president-message/",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Settings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/public/settings/",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,305 @@
+from datetime import timedelta
+from unittest import mock
+
+from django.core import mail
+from django.core.cache import cache
+from django.test import override_settings
+from django.utils import timezone
+from rest_framework.test import APITestCase
+
+from accounts.models import User
+from membership.models import Member, MembershipApplication, Payment
+from website import models
+
+
+class Base(APITestCase):
+    def setUp(self):
+        cache.clear()  # throttle counters
+        self.admin = User.objects.create_superuser("admin@test.com", "Str0ng-pass!23", name="Admin")
+
+    def user(self, role):
+        return User.objects.create_user(f"{role.split()[0].lower()}@test.com", "Str0ng-pass!23", name=role, role=role, status="Active")
+
+    def event(self, **extra):
+        data = {"title": "Workshop", "date": timezone.localdate() + timedelta(days=7), "status": "Published", "capacity": 2}
+        return models.Event.objects.create(**{**data, **extra})
+
+
+class AuthTests(Base):
+    def test_login_and_me(self):
+        response = self.client.post("/api/auth/login/", {"email": "ADMIN@test.com", "password": "Str0ng-pass!23"})
+        self.assertEqual(response.status_code, 200)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {response.data['access']}")
+        self.assertEqual(self.client.get("/api/auth/me/").data["role"], "Administrator")
+
+    def test_admin_api_needs_login(self):
+        for path in ("dashboard", "events", "members", "users", "payments", "settings"):
+            self.assertEqual(self.client.get(f"/api/admin/{path}/").status_code, 401, path)
+
+    def test_inactive_user_cannot_log_in(self):
+        user = self.user("Editor")
+        user.status = "Inactive"
+        user.save()
+        response = self.client.post("/api/auth/login/", {"email": user.email, "password": "Str0ng-pass!23"})
+        self.assertEqual(response.status_code, 401)
+
+    def test_invite_and_set_password(self):
+        self.client.force_authenticate(self.admin)
+        response = self.client.post("/api/admin/users/", {"name": "New", "email": "new@test.com", "role": "Editor"})
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(len(mail.outbox), 1)
+        uid, token = response.data["invite_url"].split("/")[-2:]
+        self.client.force_authenticate(None)
+        weak = self.client.post("/api/auth/set-password/", {"uid": uid, "token": token, "password": "123"})
+        self.assertEqual(weak.status_code, 400)
+        good = {"uid": uid, "token": token, "password": "An0ther-good-one!"}
+        self.assertEqual(self.client.post("/api/auth/set-password/", good).status_code, 200)
+        self.assertEqual(User.objects.get(email="new@test.com").status, "Active")
+        self.assertEqual(self.client.post("/api/auth/set-password/", good).status_code, 400)  # one use only
+
+
+class RoleTests(Base):
+    def test_roles_only_reach_their_areas(self):
+        expected = {
+            "Editor": {"events": 200, "projects": 200, "sponsors": 200, "members": 403, "payments": 403, "users": 403, "settings": 403},
+            "Treasurer": {"payments": 200, "sponsors": 200, "events": 403, "members": 403},
+            "Membership officer": {"members": 200, "applications": 200, "registrations": 200, "payments": 403, "projects": 403},
+        }
+        for role, paths in expected.items():
+            self.client.force_authenticate(self.user(role))
+            for path, code in paths.items():
+                self.assertEqual(self.client.get(f"/api/admin/{path}/").status_code, code, f"{role} {path}")
+
+    def test_changing_permissions(self):
+        editor = self.user("Editor")
+        self.client.force_authenticate(self.admin)
+        self.client.patch("/api/admin/role-permissions/", {"role": "Editor", "area": "payments", "allowed": True}, format="json")
+        self.client.force_authenticate(editor)
+        self.assertEqual(self.client.get("/api/admin/payments/").status_code, 200)
+
+    def test_last_administrator_is_protected(self):
+        self.client.force_authenticate(self.admin)
+        response = self.client.patch(f"/api/admin/users/{self.admin.id}/", {"role": "Editor"})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.client.delete(f"/api/admin/users/{self.admin.id}/").status_code, 400)
+
+    def test_dashboard_hides_other_areas(self):
+        self.client.force_authenticate(self.user("Treasurer"))
+        data = self.client.get("/api/admin/dashboard/").data
+        self.assertIsNone(data["applications"])
+        self.assertEqual({s["key"] for s in data["stats"]}, {"fees", "enquiries"})
+
+
+class PublicFormTests(Base):
+    def registration(self, **extra):
+        data = {"event": "0", "event_title": "Workshop", "full_name": "A Person", "phone_number": "012", "email": "a@x.com",
+                "company_or_school": "", "you_are": "Guest", "notes_or_special": "", "consent": "on"}
+        return self.client.post("/api/event-registrations/", {**data, **extra}, format="json")
+
+    def test_registration_capacity_and_duplicates(self):
+        event = self.event()
+        self.assertEqual(self.registration().status_code, 201)
+        self.assertEqual(self.registration().status_code, 201)  # same email: no second row
+        self.assertEqual(event.registrations.count(), 1)
+        self.assertEqual(self.registration(email="b@x.com").status_code, 201)
+        self.assertEqual(self.registration(email="c@x.com").status_code, 400)  # full
+
+    def test_registration_rejects_draft_past_and_missing_consent(self):
+        self.event(status="Draft")
+        self.event(title="Old", date=timezone.localdate() - timedelta(days=1))
+        self.assertEqual(self.registration().status_code, 400)
+        self.assertEqual(self.registration(event_title="Old").status_code, 400)
+        self.event()
+        self.assertEqual(self.registration(consent="").status_code, 400)
+
+    def test_membership_application_then_approve(self):
+        body = {"full_name": "New Person", "name_in_khmer": "", "date_of_birth": "2000-01-01", "phone_number": "012",
+                "email": "n@x.com", "occupation_company": "", "area_that_interests": "Community Impact", "why_do_you": "", "consent": "on"}
+        self.assertEqual(self.client.post("/api/membership-applications/", body, format="json").status_code, 201)
+        application = MembershipApplication.objects.get()
+        self.client.force_authenticate(self.admin)
+        for _ in range(2):  # approving twice must not create two members
+            self.assertEqual(self.client.post(f"/api/admin/applications/{application.id}/approve/").status_code, 200)
+        self.assertEqual(Member.objects.count(), 1)
+        self.assertEqual(self.client.post(f"/api/admin/applications/{application.id}/reject/").status_code, 400)
+
+    def test_sponsor_enquiry_then_convert(self):
+        body = {"company_or_organisation": "Acme", "contact_person": "B", "position": "", "phone_number": "012",
+                "email": "b@x.com", "type_of_support": "Main Sponsor", "message": "", "consent": "on"}
+        self.assertEqual(self.client.post("/api/sponsor-enquiries/", body, format="json").status_code, 201)
+        self.client.force_authenticate(self.admin)
+        enquiry = models.SponsorEnquiry.objects.get()
+        response = self.client.post(f"/api/admin/sponsor-enquiries/{enquiry.id}/convert/")
+        self.assertEqual((response.data["tier"], response.data["shown"]), ("Main Sponsor", False))
+        self.assertEqual(self.client.get("/api/public/sponsors/").data, [])
+
+
+class PublicContentTests(Base):
+    def test_content_shows_only_published_and_shown(self):
+        self.event(title="Open", capacity=1)
+        full = self.event(title="Full", capacity=1)
+        models.Registration.objects.create(event=full, full_name="x", phone="1", email="x@x.com")
+        self.event(title="Draft", status="Draft")
+        models.News.objects.create(title="Hidden", date=timezone.localdate())
+        models.Sponsor.objects.create(name="Hidden", shown=False)
+        data = self.client.get("/api/public/content/").data
+        self.assertEqual({e["title"]: e["full"] for e in data["events"]}, {"Open": False, "Full": True})
+        self.assertEqual((data["news"], data["sponsors"]), ([], []))
+        self.assertNotIn("membership_fee", data["settings"])
+        self.assertNotIn("x@x.com", str(data))
+
+    def test_admin_save_changes_public_content(self):
+        event = self.event(title="Before")
+        self.client.force_authenticate(self.admin)
+        self.client.patch(f"/api/admin/events/{event.id}/", {"title": "After", "sample": True}, format="json")
+        self.client.force_authenticate(None)
+        row = self.client.get("/api/public/content/").data["events"][0]
+        self.assertEqual((row["title"], row["sample"]), ("After", True))
+
+
+class TelegramAlertTests(Base):
+    FORMS = [
+        ("/api/event-registrations/", lambda e: {"event_id": e.id, "full_name": "Dara <b>Sok</b>", "phone_number": "012 111", "email": "d@x.com", "consent": "on"}),
+        ("/api/membership-applications/", lambda e: {"full_name": "Dara Sok", "date_of_birth": "2000-01-01", "phone_number": "012 111", "email": "d@x.com", "consent": "on"}),
+        ("/api/sponsor-enquiries/", lambda e: {"company_or_organisation": "Acme", "contact_person": "Dara", "phone_number": "012 111", "email": "d@x.com", "consent": "on"}),
+    ]
+
+    def run_forms(self, **settings_override):
+        sent = []
+
+        class Now:  # runs the background job immediately
+            def __init__(self, target, args, daemon): self.target, self.args = target, args
+            def start(self): self.target(*self.args)
+
+        event = self.event()
+        with override_settings(**settings_override), mock.patch("website.telegram.threading.Thread", Now), \
+                mock.patch("website.telegram._post", side_effect=sent.append):
+            for path, body in self.FORMS:
+                with self.captureOnCommitCallbacks(execute=True):
+                    self.assertEqual(self.client.post(path, body(event), format="json").status_code, 201)
+        return sent
+
+    def test_alert_for_each_form_without_personal_details(self):
+        sent = self.run_forms(TELEGRAM_BOT_TOKEN="t", TELEGRAM_CHAT_ID="1", PUBLIC_SITE_URL="https://jci.example")
+        self.assertEqual(len(sent), 3)
+        self.assertRegex(sent[0], r'<a href="https://jci\.example/register\?event=\d+">View event</a>')
+        joined = "\n".join(sent)
+        self.assertIn("Name: Dara &lt;b&gt;Sok&lt;/b&gt;", joined)  # escaped
+        self.assertIn("<b>🆕 New Membership Application</b>", joined)
+        self.assertIn("Applicant: Dara Sok", joined)
+        self.assertIn("Organisation: Acme", joined)
+        self.assertIn("Event: Workshop", joined)
+        for private in ("012 111", "d@x.com"):
+            self.assertNotIn(private, joined)
+
+    def test_nothing_sent_when_not_configured(self):
+        self.assertEqual(self.run_forms(TELEGRAM_BOT_TOKEN="", TELEGRAM_CHAT_ID=""), [])
+
+    def test_failure_does_not_break_the_form(self):
+        class Now:
+            def __init__(self, target, args, daemon): self.target, self.args = target, args
+            def start(self): self.target(*self.args)
+
+        event = self.event()
+        with override_settings(TELEGRAM_BOT_TOKEN="t", TELEGRAM_CHAT_ID="1"), mock.patch("website.telegram.threading.Thread", Now), \
+                mock.patch("website.telegram._post", side_effect=OSError("down")), self.assertLogs("website.telegram", "WARNING") as logs:
+            with self.captureOnCommitCallbacks(execute=True):
+                response = self.client.post(self.FORMS[1][0], self.FORMS[1][1](event), format="json")
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(MembershipApplication.objects.count(), 1)
+        self.assertNotIn("t/sendMessage", str(logs.output))
+
+
+class AdminFlowTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.client.force_authenticate(self.admin)
+
+    def test_search_registrations_board_and_applications(self):
+        from membership.models import MembershipApplication
+        event = self.event(title="Leadership Day")
+        models.Registration.objects.create(event=event, full_name="Dara Sok", phone="012 111", email="dara@x.com", organisation="Acme School")
+        models.Registration.objects.create(event=event, full_name="Lina Chan", phone="012 222", email="lina@x.com")
+        names = lambda url: [r.get("full_name") or r.get("name") for r in self.client.get(url).data["results"]]
+        self.assertEqual(names("/api/admin/registrations/?search=acme"), ["Dara Sok"])
+        self.assertEqual(names("/api/admin/registrations/?search=lina@"), ["Lina Chan"])
+        self.assertEqual(len(names("/api/admin/registrations/?search=leadership")), 2)
+        year = models.BoardYear.objects.create(year=2030)
+        models.BoardMember.objects.create(year=year, name="Mony Treasurer", role="Treasurer")
+        models.BoardMember.objects.create(year=year, name="Sovan", role="Director")
+        self.assertEqual(names("/api/admin/board-members/?year=2030&search=treasurer"), ["Mony Treasurer"])
+        MembershipApplication.objects.create(full_name="Pich Reach", phone="099 333", email="pich@x.com", dob="2000-01-01")
+        MembershipApplication.objects.create(full_name="Other", phone="099 444", email="o@x.com", dob="2000-01-01")
+        data = self.client.get("/api/admin/applications/?search=099 333").data
+        self.assertEqual([a["full_name"] for a in data["results"]], ["Pich Reach"])
+        self.assertEqual(data["counts"]["All"], 1)
+
+    def test_event_counts_and_filtering(self):
+        event = self.event()
+        self.event(title="Hidden", status="Draft")
+        models.Registration.objects.create(event=event, full_name="x", phone="1", email="x@x.com")
+        models.Registration.objects.create(event=event, full_name="y", phone="1", email="y@x.com", status="Cancelled")
+        data = self.client.get("/api/admin/events/?status=Published").data
+        self.assertEqual(data["count"], 1)
+        self.assertEqual(data["counts"], {"Published": 1, "Draft": 1, "All": 2})
+        self.assertEqual(data["results"][0]["registered"], 1)
+        self.assertEqual(self.client.delete(f"/api/admin/events/{event.id}/").status_code, 409)
+        # editing a record must work while a list filter is in the URL
+        self.assertEqual(self.client.patch(f"/api/admin/events/{event.id}/?status=Draft", {"venue": "Hall"}).status_code, 200)
+
+    def test_upcoming_events_come_first(self):
+        self.event(title="Past", date=timezone.localdate() - timedelta(days=3))
+        self.event(title="Later", date=timezone.localdate() + timedelta(days=30))
+        self.event(title="Soon")
+        rows = self.client.get("/api/admin/events/").data["results"]
+        self.assertEqual([r["title"] for r in rows], ["Soon", "Later", "Past"])
+
+    def test_default_fee_for_treasurer(self):
+        self.client.force_authenticate(self.user("Treasurer"))
+        self.assertEqual(self.client.get("/api/admin/payments/defaults/").data["membership_fee"], 40)
+
+    def test_csv_export_blocks_formulas_and_keeps_khmer(self):
+        Member.objects.create(name='=HYPERLINK("x")', name_kh="សាត", phone="012")
+        text = self.client.get("/api/admin/members/export/").content.decode("utf-8-sig")
+        self.assertIn("'=HYPERLINK", text)
+        self.assertIn("សាត", text)
+
+    def test_president_message_publish(self):
+        year = models.BoardYear.objects.create(year=2026)
+        president = models.BoardMember.objects.create(year=year, name="P", role="2026 Local President")
+        url = "/api/admin/president-message/?year=2026"
+        self.assertEqual(self.client.get(url).data["president"], president.id)
+        self.assertEqual(self.client.patch(url, {"action": "publish"}, format="json").status_code, 400)
+        body = {"action": "publish", "head_en": "Hello", "body_en": "World"}
+        self.assertEqual(self.client.patch(url, body, format="json").data["status"], "Published")
+        self.assertEqual(self.client.get("/api/public/president-message/").data["head_en"], "Hello")
+        self.client.patch(url, {"action": "draft"}, format="json")
+        self.assertIsNone(self.client.get("/api/public/president-message/").data)
+
+    def test_board_years(self):
+        models.BoardYear.objects.create(year=2026)
+        self.assertEqual(self.client.post("/api/admin/board-years/").data["year"], 2027)
+        year = models.BoardYear.objects.get(year=2026)
+        models.BoardMember.objects.create(year=year, name="P", role="Director")
+        self.assertEqual(self.client.delete(f"/api/admin/board-years/{year.id}/").status_code, 409)
+
+    def test_payments(self):
+        member = Member.objects.create(name="M", phone="1")
+        row = {"member": member.id, "amount": "40", "date": "2026-12-01", "status": "Pending"}
+        created = self.client.post("/api/admin/payments/", row)
+        self.assertEqual(created.status_code, 201)
+        self.client.post(f"/api/admin/payments/{created.data['id']}/mark-paid/")
+        self.assertEqual(Payment.objects.get().status, "Paid")
+        self.assertEqual(self.client.post("/api/admin/payments/", {**row, "amount": "-5"}).status_code, 400)
+        self.assertEqual(self.client.delete(f"/api/admin/members/{member.id}/").status_code, 409)
+
+    def test_seed_command(self):
+        from django.core.management import call_command
+        from django.test import override_settings
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as folder, override_settings(MEDIA_ROOT=folder):
+            call_command("seed_demo", samples=True, verbosity=0)
+        self.assertEqual(models.BoardMember.objects.count(), 36)
+        self.assertTrue(Member.objects.exists())
+        self.assertEqual(self.client.get("/api/admin/dashboard/").status_code, 200)

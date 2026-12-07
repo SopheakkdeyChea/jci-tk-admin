@@ -1,0 +1,220 @@
+"""
+Endpoints for the public website: no login.
+The three POST endpoints accept exactly the field names the public React forms send.
+"""
+from django.db import transaction
+from django.db.models import Count, Q
+from django.utils import timezone
+from rest_framework import serializers
+from rest_framework.generics import ListAPIView
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
+from rest_framework.views import APIView
+
+from membership.models import MembershipApplication
+
+from . import models, telegram
+from .serializers import (BoardMemberSerializer, NewsSerializer, PresidentMessageSerializer, ProjectSerializer,
+                          SiteSettingsSerializer, SponsorSerializer)
+
+
+class Public:
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+
+class ConsentSerializer(serializers.Serializer):
+    consent = serializers.CharField(required=True, error_messages={"required": "Please tick the consent box."})
+
+    def validate_consent(self, value):
+        if value.lower() not in ("on", "true", "1", "yes"):
+            raise serializers.ValidationError("Please tick the consent box.")
+        return value
+
+
+def text(max_length=120, required=False):
+    return serializers.CharField(max_length=max_length, required=required, allow_blank=not required, default=serializers.empty if required else "")
+
+
+class RegistrationForm(ConsentSerializer):
+    event_id = serializers.IntegerField(required=False)
+    event_title = text(200)
+    full_name = text(required=True)
+    phone_number = text(40, required=True)
+    email = serializers.EmailField()
+    company_or_school = text(160)
+    you_are = text(40)
+    notes_or_special = text(2000)
+
+
+class MembershipForm(ConsentSerializer):
+    full_name = text(required=True)
+    name_in_khmer = text()
+    date_of_birth = serializers.DateField()
+    phone_number = text(40, required=True)
+    email = serializers.EmailField()
+    occupation_company = text(160)
+    area_that_interests = text(80)
+    why_do_you = text(3000)
+
+    def validate_date_of_birth(self, value):
+        if value >= timezone.localdate():
+            raise serializers.ValidationError("Check the date of birth.")
+        return value
+
+
+class SponsorForm(ConsentSerializer):
+    company_or_organisation = text(160, required=True)
+    contact_person = text(required=True)
+    position = text()
+    phone_number = text(40, required=True)
+    email = serializers.EmailField()
+    type_of_support = text(60)
+    message = text(3000)
+
+
+class PublicForm(Public, APIView):
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "public_forms"
+    form = None
+
+    def post(self, request):
+        form = self.form(data=request.data)
+        form.is_valid(raise_exception=True)
+        self.save(form.validated_data)
+        return Response({"detail": "Received. Thank you."}, status=201)
+
+
+class RegisterForEvent(PublicForm):
+    form = RegistrationForm
+
+    @transaction.atomic
+    def save(self, data):
+        events = models.Event.objects.select_for_update().filter(status="Published", date__gte=timezone.localdate())
+        if data.get("event_id"):
+            event = events.filter(pk=data["event_id"]).first()
+        else:
+            event = events.filter(title__iexact=data["event_title"]).order_by("date").first()
+        if not event:
+            raise serializers.ValidationError({"event_title": ["This event is not open for registration."]})
+        if event.registrations.filter(email__iexact=data["email"]).exclude(status="Cancelled").exists():
+            return  # already registered: answer the same way and do not duplicate
+        if event.seats_taken() >= event.capacity:
+            raise serializers.ValidationError({"detail": "Sorry, this event is full."})
+        registration = models.Registration.objects.create(
+            event=event, full_name=data["full_name"], phone=data["phone_number"], email=data["email"],
+            organisation=data["company_or_school"], attendee_type=data["you_are"], notes=data["notes_or_special"],
+        )
+        telegram.alert_registration(registration)
+
+
+class ApplyForMembership(PublicForm):
+    form = MembershipForm
+
+    def save(self, data):
+        application = MembershipApplication.objects.create(
+            full_name=data["full_name"], name_kh=data["name_in_khmer"], dob=data["date_of_birth"],
+            phone=data["phone_number"], email=data["email"], occupation=data["occupation_company"],
+            interest=data["area_that_interests"], reason=data["why_do_you"],
+        )
+        telegram.alert_application(application)
+
+
+class SponsorEnquiryCreate(PublicForm):
+    form = SponsorForm
+
+    def save(self, data):
+        enquiry = models.SponsorEnquiry.objects.create(
+            company=data["company_or_organisation"], contact_person=data["contact_person"], position=data["position"],
+            phone=data["phone_number"], email=data["email"], support_type=data["type_of_support"], message=data["message"],
+        )
+        telegram.alert_enquiry(enquiry)
+
+
+class PublicList(Public, ListAPIView):
+    pagination_class = None
+
+
+def public_events():
+    """Published events. Says whether an event is full, but not how many people signed up."""
+    rows = models.Event.objects.filter(status="Published").annotate(
+        taken=Count("registrations", filter=~Q(registrations__status="Cancelled"))
+    )
+    return [
+        {"id": e.id, "title": e.title, "title_kh": e.title_kh, "date": e.date.isoformat(),
+         "time": e.time.strftime("%H:%M") if e.time else None, "venue": e.venue, "venue_kh": e.venue_kh, "category": e.category,
+         "link": e.link, "sample": e.sample, "full": e.taken >= e.capacity}
+        for e in rows.order_by("date", "id")
+    ]
+
+
+def public_settings():
+    data = dict(SiteSettingsSerializer(models.SiteSettings.load()).data)
+    data.pop("membership_fee", None)
+    return data
+
+
+class PublicEvents(Public, APIView):
+    def get(self, request):
+        return Response(public_events())
+
+
+class PublicContent(Public, APIView):
+    """Everything the public website shows, in one request."""
+
+    def get(self, request):
+        context = {"request": request}  # makes picture addresses absolute
+        messages = models.PresidentMessage.objects.filter(status="Published").select_related("year")
+        response = Response({
+            "today": timezone.localdate().isoformat(),
+            "events": public_events(),
+            "projects": ProjectSerializer(models.Project.objects.all(), many=True, context=context).data,
+            "news": NewsSerializer(models.News.objects.filter(status="Published"), many=True, context=context).data,
+            "board_years": list(models.BoardYear.objects.values_list("year", flat=True)),
+            "board": BoardMemberSerializer(models.BoardMember.objects.select_related("year"), many=True, context=context).data,
+            "president_messages": PresidentMessageSerializer(messages, many=True).data,
+            "sponsors": SponsorSerializer(models.Sponsor.objects.filter(shown=True), many=True, context=context).data,
+            "settings": public_settings(),
+        })
+        response["Cache-Control"] = "no-cache"  # a saved change shows on the next page load
+        return response
+
+
+class PublicProjects(PublicList):
+    queryset = models.Project.objects.all()
+    serializer_class = ProjectSerializer
+
+
+class PublicNews(PublicList):
+    queryset = models.News.objects.filter(status="Published")
+    serializer_class = NewsSerializer
+
+
+class PublicSponsors(PublicList):
+    queryset = models.Sponsor.objects.filter(shown=True)
+    serializer_class = SponsorSerializer
+
+
+class PublicBoard(PublicList):
+    serializer_class = BoardMemberSerializer
+
+    def get_queryset(self):
+        rows = models.BoardMember.objects.select_related("year")
+        year = self.request.query_params.get("year", "")
+        return rows.filter(year__year=year) if year.isdigit() else rows
+
+
+class PublicPresidentMessage(Public, APIView):
+    def get(self, request):
+        rows = models.PresidentMessage.objects.filter(status="Published").order_by("-year__year")
+        year = request.query_params.get("year", "")
+        if year.isdigit():
+            rows = rows.filter(year__year=year)
+        row = rows.first()
+        return Response(PresidentMessageSerializer(row).data if row else None)
+
+
+class PublicSettings(Public, APIView):
+    def get(self, request):
+        return Response(public_settings())

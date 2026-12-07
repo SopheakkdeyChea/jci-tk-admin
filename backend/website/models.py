@@ -1,0 +1,236 @@
+from django.core.exceptions import ValidationError
+from django.db import models
+
+MAX_IMAGE_MB = 5
+
+
+def check_image_size(file):
+    if file.size > MAX_IMAGE_MB * 1024 * 1024:
+        raise ValidationError(f"The image must be smaller than {MAX_IMAGE_MB} MB.")
+
+
+def image_field(folder):
+    return models.ImageField(upload_to=folder, blank=True, validators=[check_image_size])
+
+
+class Timestamped(models.Model):
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        abstract = True
+
+
+class BoardYear(models.Model):
+    year = models.PositiveIntegerField(unique=True)
+
+    class Meta:
+        ordering = ["-year"]
+
+    def __str__(self):
+        return str(self.year)
+
+
+class BoardGroup(models.TextChoices):
+    OFFICERS = "Executive officers"
+    VICE_PRESIDENTS = "Vice Presidents"
+    ADVISORS = "Advisors and committee"
+    DIRECTORS = "Directors"
+
+
+class BoardMember(Timestamped):
+    year = models.ForeignKey(BoardYear, on_delete=models.CASCADE, related_name="members")
+    name = models.CharField(max_length=120)
+    name_kh = models.CharField(max_length=120, blank=True)
+    role = models.CharField(max_length=120)
+    role_kh = models.CharField(max_length=160, blank=True)
+    group = models.CharField(max_length=40, choices=BoardGroup.choices, default=BoardGroup.DIRECTORS)
+    photo = image_field("board/")
+    duty = models.TextField(blank=True, help_text="About this role")
+    duty_kh = models.TextField(blank=True)
+    order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return f"{self.name} ({self.year})"
+
+
+class PublishStatus(models.TextChoices):
+    DRAFT = "Draft"
+    PUBLISHED = "Published"
+
+
+class PresidentMessage(Timestamped):
+    year = models.OneToOneField(BoardYear, on_delete=models.CASCADE, related_name="message")
+    president = models.ForeignKey(BoardMember, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    head_en = models.CharField(max_length=200, blank=True)
+    body_en = models.TextField(blank=True)
+    head_kh = models.CharField(max_length=300, blank=True)
+    body_kh = models.TextField(blank=True)
+    status = models.CharField(max_length=10, choices=PublishStatus.choices, default=PublishStatus.DRAFT)
+
+
+class Category(models.TextChoices):
+    TRAINING = "Training"
+    MEMBERS = "Members"
+    COMMUNITY = "Community"
+    BUSINESS = "Business"
+    INTERNATIONAL = "International"
+
+
+class Event(Timestamped):
+    title = models.CharField(max_length=200)
+    title_kh = models.CharField(max_length=300, blank=True)
+    date = models.DateField()
+    time = models.TimeField(null=True, blank=True)
+    venue = models.CharField(max_length=200, blank=True)
+    venue_kh = models.CharField(max_length=300, blank=True)
+    category = models.CharField(max_length=20, choices=Category.choices, default=Category.TRAINING)
+    capacity = models.PositiveIntegerField(default=30)
+    link = models.URLField(blank=True, max_length=500, help_text="News report, shown on past events")
+    sample = models.BooleanField(default=False, help_text="Shows a Sample label on the website")
+    status = models.CharField(max_length=10, choices=PublishStatus.choices, default=PublishStatus.DRAFT)
+
+    class Meta:
+        ordering = ["date", "id"]
+
+    def __str__(self):
+        return f"{self.title} ({self.date})"
+
+    def seats_taken(self):
+        return self.registrations.exclude(status=RegistrationStatus.CANCELLED).count()
+
+
+class RegistrationStatus(models.TextChoices):
+    PENDING = "Pending"
+    CONFIRMED = "Confirmed"
+    ATTENDED = "Attended"
+    CANCELLED = "Cancelled"
+
+
+class Registration(Timestamped):
+    event = models.ForeignKey(Event, on_delete=models.PROTECT, related_name="registrations")
+    full_name = models.CharField(max_length=120)
+    phone = models.CharField(max_length=40)
+    email = models.EmailField()
+    organisation = models.CharField(max_length=160, blank=True)
+    attendee_type = models.CharField(max_length=40, blank=True)
+    notes = models.TextField(blank=True)
+    status = models.CharField(max_length=10, choices=RegistrationStatus.choices, default=RegistrationStatus.PENDING)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+
+class ProjectStatus(models.TextChoices):
+    PLANNED = "Planned"
+    ONGOING = "Ongoing"
+    COMPLETED = "Completed"
+    NOT_SET = "Not set"
+
+
+class Project(Timestamped):
+    title = models.CharField(max_length=200)
+    title_kh = models.CharField(max_length=300, blank=True)
+    area = models.CharField(max_length=60, default="Community Impact")
+    status = models.CharField(max_length=10, choices=ProjectStatus.choices, default=ProjectStatus.PLANNED)
+    year = models.CharField(max_length=40, blank=True, help_text="Year or date as shown on the website")
+    place = models.CharField(max_length=200, blank=True)
+    year_kh = models.CharField(max_length=80, blank=True)
+    place_kh = models.CharField(max_length=300, blank=True)
+    sample = models.BooleanField(default=False)
+    short = models.CharField(max_length=300, blank=True)
+    short_kh = models.CharField(max_length=500, blank=True)
+    body = models.TextField(blank=True)
+    body_kh = models.TextField(blank=True)
+    link = models.URLField(blank=True, max_length=500)
+    image = image_field("projects/")
+
+    class Meta:
+        ordering = ["id"]
+
+
+class News(Timestamped):
+    title = models.CharField(max_length=250)
+    title_kh = models.CharField(max_length=400, blank=True)
+    date = models.DateField()
+    excerpt = models.CharField(max_length=500, blank=True)
+    excerpt_kh = models.CharField(max_length=800, blank=True)
+    body = models.TextField(blank=True)
+    body_kh = models.TextField(blank=True)
+    source = models.CharField(max_length=120, blank=True)
+    source_kh = models.CharField(max_length=200, blank=True)
+    link = models.URLField(blank=True, max_length=500)
+    image = image_field("news/")
+    status = models.CharField(max_length=10, choices=PublishStatus.choices, default=PublishStatus.DRAFT)
+
+    class Meta:
+        ordering = ["-date", "-id"]
+        verbose_name_plural = "news"
+
+
+class SponsorTier(models.TextChoices):
+    NATIONAL = "National Partner"
+    MAIN = "Main Sponsor"
+    IN_KIND = "In-Kind Sponsor"
+    PROJECT = "Project Sponsor"
+
+
+class Sponsor(Timestamped):
+    name = models.CharField(max_length=160)
+    tier = models.CharField(max_length=30, choices=SponsorTier.choices, default=SponsorTier.IN_KIND)
+    logo = image_field("sponsors/")
+    shown = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["id"]
+
+
+class EnquiryStatus(models.TextChoices):
+    NEW = "New"
+    CONTACTED = "Contacted"
+    APPROVED = "Approved"
+    DECLINED = "Declined"
+
+
+class SponsorEnquiry(Timestamped):
+    company = models.CharField(max_length=160)
+    contact_person = models.CharField(max_length=120)
+    position = models.CharField(max_length=120, blank=True)
+    phone = models.CharField(max_length=40)
+    email = models.EmailField()
+    support_type = models.CharField(max_length=60, blank=True)
+    message = models.TextField(blank=True)
+    status = models.CharField(max_length=10, choices=EnquiryStatus.choices, default=EnquiryStatus.NEW)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        verbose_name_plural = "sponsor enquiries"
+
+
+class SiteSettings(models.Model):
+    """One row only."""
+
+    email = models.EmailField(default="jci.toulkork@gmail.com")
+    phone = models.CharField(max_length=40, default="+855 61 797 978")
+    address = models.TextField(default="REAL Café Kapal TK, Toul Kok 2, Corner Street 592 and St 606, Phnom Penh 12152", blank=True)
+    facebook = models.URLField(blank=True)
+    instagram = models.URLField(blank=True)
+    youtube = models.URLField(blank=True)
+    tiktok = models.URLField(blank=True)
+    telegram = models.URLField(blank=True)
+    stat_members = models.PositiveIntegerField(default=80)
+    stat_projects = models.PositiveIntegerField(default=20)
+    stat_events = models.PositiveIntegerField(default=50)
+    stat_partners = models.PositiveIntegerField(default=10)
+    default_language = models.CharField(max_length=10, choices=[("English", "English"), ("Khmer", "Khmer")], default="English")
+    membership_fee = models.DecimalField(max_digits=8, decimal_places=2, default=40)
+
+    class Meta:
+        verbose_name_plural = "site settings"
+
+    @classmethod
+    def load(cls):
+        return cls.objects.get_or_create(pk=1)[0]
