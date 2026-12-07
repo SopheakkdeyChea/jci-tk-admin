@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import Icon from './icons.jsx';
 import { useTheme } from './theme.js';
@@ -8,12 +8,23 @@ const SITE = import.meta.env.VITE_PUBLIC_SITE_URL || 'http://localhost:5173';
 export default function Layout({ items, badges, user, toast, onDismiss, onSignOut, children }) {
   const [open, setOpen] = useState(false);
   const [theme, toggleTheme] = useTheme();
+  const [menu, setMenu] = useState(false);
+  const meRef = useRef(null);
   const { pathname } = useLocation();
   const page = items.find((n) => n.path === pathname) || items[0];
   const initials = (user.name || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 
   useEffect(() => {
+    if (!menu) return undefined;
+    const close = (e) => { if (e.type === 'keydown' ? e.key === 'Escape' : !meRef.current?.contains(e.target)) setMenu(false); };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', close);
+    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', close); };
+  }, [menu]);
+
+  useEffect(() => {
     setOpen(false);
+    setMenu(false);
     document.title = `${page.label} · JCI Toul Kork`;
   }, [pathname, page.label]);
 
@@ -43,19 +54,24 @@ export default function Layout({ items, badges, user, toast, onDismiss, onSignOu
             <p>{page.subtitle}</p>
           </div>
           <div className="top-tools">
-            <div className="me">
-              <span className="avatar" aria-hidden="true">{initials}</span>
-              <span className="me-text">
-                <strong>{user.name}</strong>
-                <span>{user.role}</span>
-              </span>
-            </div>
             <button type="button" className="tool" onClick={toggleTheme} aria-pressed={theme === 'dark'}
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>
               <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} />
             </button>
             <a className="btn" href={SITE} target="_blank" rel="noreferrer">View website <Icon name="external" size={16} /></a>
-            <button type="button" className="btn" onClick={onSignOut}><Icon name="logout" size={16} /> Log out</button>
+            <div className="me" ref={meRef}>
+              <button type="button" className="me-pill" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
+                <span className="avatar" aria-hidden="true">{initials}</span>
+                <strong>{user.name}</strong>
+                <svg className="me-caret" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+              </button>
+              {menu && (
+                <div className="me-menu" role="menu">
+                  <div className="me-role">{user.role}</div>
+                  <button type="button" role="menuitem" onClick={onSignOut}><Icon name="logout" size={16} /> Log out</button>
+                </div>
+              )}
+            </div>
           </div>
         </header>
         {toast && (
