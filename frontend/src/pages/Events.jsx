@@ -16,6 +16,7 @@ const FIELDS = [
   { name: 'status', label: 'Status', type: 'select', options: ['Draft', 'Published'] },
   { name: 'sample', label: 'Sample label', type: 'boolean', labels: ['Yes', 'No'] },
   { name: 'link', label: 'News link (shown on past events)', type: 'url', wide: true, placeholder: 'https://' },
+  { name: 'image', label: 'Event photo', type: 'image' },
 ];
 
 export default function Events() {
@@ -23,6 +24,7 @@ export default function Events() {
     <ResourcePage endpoint="/api/admin/events/" noun="event" statuses={['Published', 'Draft']} searchable="Search events"
       fields={FIELDS} defaults={{ time: '08:30', category: 'Training', capacity: 30, status: 'Draft', sample: false }}
       columns={[
+        ['Photo', (e) => (e.image ? <img className="thumb" src={e.image} alt="" /> : <span className="thumb blank" />)],
         ['Date', (e) => <span className="nowrap">{formatDate(e.date)}</span>],
         ['Event', (e) => <strong>{e.title}</strong>],
         ['Category', (e) => e.category],

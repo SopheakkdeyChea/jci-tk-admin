@@ -90,6 +90,7 @@ class Event(Timestamped):
     category = models.CharField(max_length=20, choices=Category.choices, default=Category.TRAINING)
     capacity = models.PositiveIntegerField(default=30)
     link = models.URLField(blank=True, max_length=500, help_text="News report, shown on past events")
+    image = image_field("events/")
     sample = models.BooleanField(default=False, help_text="Shows a Sample label on the website")
     status = models.CharField(max_length=10, choices=PublishStatus.choices, default=PublishStatus.DRAFT)
 

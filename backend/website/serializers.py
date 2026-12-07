@@ -34,7 +34,7 @@ class EventSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = models.Event
-        fields = ["id", "title", "title_kh", "date", "time", "venue", "venue_kh", "category", "capacity", "status", "registered", "link", "sample"]
+        fields = ["id", "title", "title_kh", "date", "time", "venue", "venue_kh", "category", "capacity", "status", "registered", "link", "image", "sample"]
 
 
 class RegistrationSerializer(serializers.ModelSerializer):

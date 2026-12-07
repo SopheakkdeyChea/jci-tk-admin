@@ -303,3 +303,22 @@ class AdminFlowTests(Base):
         self.assertEqual(models.BoardMember.objects.count(), 36)
         self.assertTrue(Member.objects.exists())
         self.assertEqual(self.client.get("/api/admin/dashboard/").status_code, 200)
+
+
+class EventPhotoTests(Base):
+    def test_admin_uploads_event_photo_and_website_gets_its_address(self):
+        import io, tempfile
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+        buf = io.BytesIO(); Image.new("RGB", (10, 10), "blue").save(buf, "PNG")
+        self.client.force_authenticate(self.admin)
+        with self.settings(MEDIA_ROOT=tempfile.mkdtemp()):
+            created = self.client.post("/api/admin/events/", {
+                "title": "Photo event", "date": str(timezone.localdate() + timedelta(days=5)), "capacity": 10, "status": "Published",
+                "category": "Training", "image": SimpleUploadedFile("pic.png", buf.getvalue(), "image/png"),
+            }, format="multipart")
+            self.assertEqual(created.status_code, 201, created.data)
+            self.assertIn("events/", created.data["image"])
+            self.client.force_authenticate(None)
+            row = self.client.get("/api/public/content/").json()["events"][0]
+            self.assertTrue(row["image"].startswith("http") and "events/" in row["image"])

@@ -136,7 +136,7 @@ class PublicList(Public, ListAPIView):
     pagination_class = None
 
 
-def public_events():
+def public_events(request=None):
     """Published events. Says whether an event is full, but not how many people signed up."""
     rows = models.Event.objects.filter(status="Published").annotate(
         taken=Count("registrations", filter=~Q(registrations__status="Cancelled"))
@@ -144,7 +144,8 @@ def public_events():
     return [
         {"id": e.id, "title": e.title, "title_kh": e.title_kh, "date": e.date.isoformat(),
          "time": e.time.strftime("%H:%M") if e.time else None, "venue": e.venue, "venue_kh": e.venue_kh, "category": e.category,
-         "link": e.link, "sample": e.sample, "full": e.taken >= e.capacity}
+         "link": e.link, "sample": e.sample, "full": e.taken >= e.capacity,
+         "image": (request.build_absolute_uri(e.image.url) if request else e.image.url) if e.image else None}
         for e in rows.order_by("date", "id")
     ]
 
@@ -157,7 +158,7 @@ def public_settings():
 
 class PublicEvents(Public, APIView):
     def get(self, request):
-        return Response(public_events())
+        return Response(public_events(request))
 
 
 class PublicContent(Public, APIView):
@@ -168,7 +169,7 @@ class PublicContent(Public, APIView):
         messages = models.PresidentMessage.objects.filter(status="Published").select_related("year")
         response = Response({
             "today": timezone.localdate().isoformat(),
-            "events": public_events(),
+            "events": public_events(request),
             "projects": ProjectSerializer(models.Project.objects.all(), many=True, context=context).data,
             "news": NewsSerializer(models.News.objects.filter(status="Published"), many=True, context=context).data,
             "board_years": list(models.BoardYear.objects.values_list("year", flat=True)),
