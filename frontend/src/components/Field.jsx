@@ -31,9 +31,17 @@ export default function Field({ field, value, current, error, onChange }) {
   } else if (type === 'image') {
     control = (
       <>
-        {(preview || current) && <img className="preview" src={preview || current} alt="" />}
-        <input {...common} required={false} type="file" accept={field.accept || 'image/png,image/jpeg,image/webp'}
-          onChange={(e) => onChange(e.target.files[0] || undefined)} />
+        {value !== null && (preview || current) && <img className="preview" src={preview || current} alt="" />}
+        {value === null ? (
+          <p className="hint">This photo will be removed when you save.{' '}
+            <button type="button" className="btn small" onClick={() => onChange(undefined)}>Undo</button></p>
+        ) : (
+          <input {...common} required={false} type="file" accept={field.accept || 'image/png,image/jpeg,image/webp'}
+            onChange={(e) => onChange(e.target.files[0] || undefined)} />
+        )}
+        {field.removable && value !== null && (current || preview) && (
+          <button type="button" className="btn small danger" onClick={() => onChange(null)}>Remove this photo</button>
+        )}
       </>
     );
   } else {

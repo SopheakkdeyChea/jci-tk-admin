@@ -16,7 +16,7 @@ const FIELDS = [
   { name: 'status', label: 'Status', type: 'select', options: ['Draft', 'Published'] },
   { name: 'sample', label: 'Sample label', type: 'boolean', labels: ['Yes', 'No'] },
   { name: 'link', label: 'News link (shown on past events)', type: 'url', wide: true, placeholder: 'https://' },
-  { name: 'image', label: 'Event photo', type: 'image' },
+  { name: 'image', label: 'Event photo', type: 'image', removable: true },
 ];
 
 export default function Events() {

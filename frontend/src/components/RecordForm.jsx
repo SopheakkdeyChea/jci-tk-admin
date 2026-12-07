@@ -8,14 +8,16 @@ const emptyAsNull = ['date', 'time', 'number'];
 function payload(fields, values) {
   const files = fields.filter((f) => f.type === 'image' && values[f.name] instanceof File);
   const data = {};
+  const removed = fields.filter((f) => f.type === 'image' && values[f.name] === null);
+  removed.forEach((f) => { data[f.name] = null; }); // "Remove this photo"
   fields.forEach((f) => {
-    if (f.type === 'image') return; // only sent when a new file is chosen
+    if (f.type === 'image') return; // otherwise only sent when a new file is chosen
     const v = values[f.name];
     data[f.name] = v === '' && (emptyAsNull.includes(f.type) || f.nullable) ? null : v ?? '';
   });
   if (!files.length) return data;
   const form = new FormData();
-  Object.entries(data).forEach(([k, v]) => form.append(k, v ?? ''));
+  Object.entries(data).forEach(([k, v]) => form.append(k, v ?? '')); // an empty value clears the photo
   files.forEach((f) => form.append(f.name, values[f.name]));
   return form;
 }

@@ -380,6 +380,21 @@ class BannerTests(Base):
         self.assertEqual(len(rows[0]["images"]), 3)
         self.assertEqual(len(rows[1]["images"]), 1)  # extra portraits belong to Spotlight only
 
+    def test_extra_portrait_can_be_removed(self):
+        import tempfile
+        self.client.force_authenticate(self.admin)
+        with self.settings(MEDIA_ROOT=tempfile.mkdtemp()):
+            banner = self.make(title="Spot", style="spotlight", image2=self.png("c.png"))
+            url = f"/api/admin/banners/{banner.id}/"
+            self.assertEqual(self.client.patch(url, {"image2": None}, format="json").status_code, 200)
+            self.assertEqual(len(self.client.get("/api/public/content/").json()["banners"][0]["images"]), 1)
+            banner.image3 = self.png("d.png"); banner.save()
+            # the admin form sends an empty value with multipart when a photo is removed
+            self.assertEqual(self.client.patch(url, {"image3": ""}, format="multipart").status_code, 200)
+            banner.refresh_from_db()
+            self.assertFalse(banner.image3)
+            self.assertTrue(banner.image)  # the main photo stays
+
     def test_at_most_five_public_banners(self):
         import tempfile
         with self.settings(MEDIA_ROOT=tempfile.mkdtemp()):

@@ -36,6 +36,7 @@ class EventSerializer(serializers.ModelSerializer):
     class Meta:
         model = models.Event
         fields = ["id", "title", "title_kh", "date", "time", "venue", "venue_kh", "category", "capacity", "status", "registered", "link", "image", "sample"]
+        extra_kwargs = {"image": {"allow_null": True}}
 
 
 class RegistrationSerializer(serializers.ModelSerializer):
@@ -64,6 +65,7 @@ class BannerSerializer(serializers.ModelSerializer):
     class Meta:
         model = models.Banner
         exclude = ["created_at", "updated_at"]
+        extra_kwargs = {"image2": {"allow_null": True}, "image3": {"allow_null": True}}
 
     def get_state(self, obj):
         return obj.state()

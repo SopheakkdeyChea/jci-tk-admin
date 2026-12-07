@@ -4,8 +4,8 @@ import { formatDate, Pill } from '../components/ui.jsx';
 const FIELDS = [
   { name: 'style', label: 'Style', type: 'select', options: [['photo', 'Full photo (wide team photo, about 1920 × 800 px)'], ['spotlight', 'Spotlight (blue banner with a portrait on the right)']] },
   { name: 'image', label: 'Photo (Full photo: wide 1920 × 800 px · Spotlight: a portrait, up to 5 MB)', type: 'image' },
-  { name: 'image2', label: 'Spotlight only: second portrait (optional)', type: 'image' },
-  { name: 'image3', label: 'Spotlight only: third portrait (optional)', type: 'image' },
+  { name: 'image2', label: 'Spotlight only: second portrait (optional)', type: 'image', removable: true },
+  { name: 'image3', label: 'Spotlight only: third portrait (optional)', type: 'image', removable: true },
   { name: 'focus', label: 'On phones, keep this part of the photo', type: 'select', options: [['center', 'Centre'], ['left', 'Left'], ['right', 'Right']] },
   { name: 'title', label: 'Headline (English, optional)', wide: true },
   { name: 'title_kh', label: 'Headline (Khmer)', wide: true, lang: 'km' },
