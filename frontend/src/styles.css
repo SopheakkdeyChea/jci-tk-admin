@@ -52,8 +52,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .who-text strong { color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .who-text span { color: #9FB2D6; font-size: 12px; }
 .me { position: relative; }
-.me-pill { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 14px 4px 5px; border: 0; border-radius: 999px; background: #1C3763; color: #fff; font: inherit; font-size: 14px; cursor: pointer; }
-.me-pill:hover { background: #24457A; }
+.me-pill { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 14px 4px 5px; border: 1px solid var(--btn-line); border-radius: 999px; background: var(--btn-bg); color: var(--text); font: inherit; font-size: 14px; cursor: pointer; }
+.me-pill:hover { border-color: var(--blue); }
 .me-pill .avatar { width: 34px; height: 34px; }
 .me-pill strong { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .me-caret { flex: none; opacity: .85; }
