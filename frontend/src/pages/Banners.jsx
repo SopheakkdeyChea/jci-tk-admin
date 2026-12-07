@@ -2,7 +2,8 @@ import ResourcePage from '../components/ResourcePage.jsx';
 import { formatDate, Pill } from '../components/ui.jsx';
 
 const FIELDS = [
-  { name: 'image', label: 'Banner photo (wide, about 1920 × 800 px, up to 5 MB)', type: 'image' },
+  { name: 'style', label: 'Style', type: 'select', options: [['photo', 'Full photo (wide team photo, about 1920 × 800 px)'], ['spotlight', 'Spotlight (blue banner with a portrait on the right)']] },
+  { name: 'image', label: 'Photo (Full photo: wide 1920 × 800 px · Spotlight: a portrait, up to 5 MB)', type: 'image' },
   { name: 'focus', label: 'On phones, keep this part of the photo', type: 'select', options: [['center', 'Centre'], ['left', 'Left'], ['right', 'Right']] },
   { name: 'title', label: 'Headline (English, optional)', wide: true },
   { name: 'title_kh', label: 'Headline (Khmer)', wide: true, lang: 'km' },
@@ -25,15 +26,16 @@ const when = (b) => {
 export default function Banners() {
   return (
     <ResourcePage endpoint="/api/admin/banners/" noun="banner" searchable="Search banners" size={6}
-      fields={FIELDS} defaults={{ active: true, focus: 'center', order: 1 }}
+      fields={FIELDS} defaults={{ active: true, focus: 'center', style: 'photo', order: 1 }}
       above={() => (
         <p className="hint">
-          The home page slideshow shows up to 5 live banners, in order. With none live it shows the standard team photo.
+          The home page slideshow shows up to 5 live banners, in order. With none live it shows the standard team photo. Spotlight uses the headline, short text and button on the left, so fill those in.
         </p>
       )}
       columns={[
         ['Photo', (b) => (b.image ? <img className="thumb" src={b.image} alt="" /> : <span className="thumb blank" />)],
         ['Banner', (b) => <strong>{b.title || 'Photo only'}</strong>],
+        ['Style', (b) => (b.style === 'spotlight' ? 'Spotlight' : 'Full photo')],
         ['Shows', (b) => <span className="nowrap">{when(b)}</span>],
         ['Order', (b) => b.order],
         ['Status', (b) => <Pill value={b.state} />],

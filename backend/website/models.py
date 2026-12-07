@@ -183,7 +183,9 @@ class Banner(Timestamped):
     """A slide of the home page banner. With no live banners the website shows its built-in team photo."""
 
     FOCUS = [("left", "Left"), ("center", "Centre"), ("right", "Right")]
+    STYLES = [("photo", "Full photo"), ("spotlight", "Spotlight (blue banner with a portrait)")]
 
+    style = models.CharField(max_length=10, choices=STYLES, default="photo")
     image = models.ImageField(upload_to="banners/", validators=[check_image_size])
     focus = models.CharField(max_length=6, choices=FOCUS, default="center", help_text="Which part of the photo stays visible on phones")
     title = models.CharField(max_length=120, blank=True)

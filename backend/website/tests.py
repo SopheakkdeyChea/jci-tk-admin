@@ -363,6 +363,14 @@ class BannerTests(Base):
         self.assertNotIn("active", rows[0])
         self.assertNotIn("start_date", rows[0])
 
+    def test_spotlight_style_is_public_and_defaults_to_photo(self):
+        import tempfile
+        with self.settings(MEDIA_ROOT=tempfile.mkdtemp()):
+            self.make(title="Plain", order=1)
+            self.make(title="Spot", order=2, style="spotlight")
+            rows = self.client.get("/api/public/content/").json()["banners"]
+        self.assertEqual([r["style"] for r in rows], ["photo", "spotlight"])
+
     def test_at_most_five_public_banners(self):
         import tempfile
         with self.settings(MEDIA_ROOT=tempfile.mkdtemp()):

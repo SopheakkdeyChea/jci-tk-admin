@@ -160,7 +160,7 @@ def public_banners(request):
         Q(start_date__isnull=True) | Q(start_date__lte=today), Q(end_date__isnull=True) | Q(end_date__gte=today)
     )[:MAX_PUBLIC_BANNERS]
     return [
-        {"id": b.id, "image": request.build_absolute_uri(b.image.url), "focus": b.focus,
+        {"id": b.id, "image": request.build_absolute_uri(b.image.url), "focus": b.focus, "style": b.style,
          "title": b.title, "title_kh": b.title_kh, "subtitle": b.subtitle, "subtitle_kh": b.subtitle_kh,
          "button_text": b.button_text, "button_text_kh": b.button_text_kh, "button_link": b.button_link}
         for b in rows
