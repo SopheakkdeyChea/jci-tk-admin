@@ -36,7 +36,7 @@ Then remove those two lines again so local work uses your own database.
 ## 5. API (Render)
 New > Web Service > pick `jci-admin`.
 - Root directory: `backend`
-- Build command: `pip install -r requirements.txt && python manage.py collectstatic --noinput`
+- Build command: `pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate` (the migrate part creates new database columns on every deploy; without it, sign-in fails with a 500 after an update that adds fields)
 - Start command: `gunicorn config.wsgi`
 - Instance type: Free
 Environment variables:
