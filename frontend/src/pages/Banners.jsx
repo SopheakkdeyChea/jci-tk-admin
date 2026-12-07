@@ -2,7 +2,7 @@ import ResourcePage from '../components/ResourcePage.jsx';
 import { formatDate, Pill } from '../components/ui.jsx';
 
 const FIELDS = [
-  { name: 'style', label: 'Style', type: 'select', options: [['photo', 'Full photo (wide team photo, about 1920 × 800 px)'], ['spotlight', 'Spotlight (blue banner with a portrait on the right)'], ['rings', 'Rings (blue banner with white rings, photo on the left, text on the right)']] },
+  { name: 'style', label: 'Style', type: 'select', options: [['photo', 'Full photo (wide team photo, about 1920 × 800 px)'], ['spotlight', 'Spotlight (blue banner with portraits on the left, text on the right)'], ['rings', 'Rings (blue banner with white rings, photo on the left, text on the right)']] },
   { name: 'image', label: 'Photo (Full photo: wide 1920 × 800 px · Spotlight: a portrait · Rings: a group or team photo, about 1200 × 900 px, up to 5 MB)', type: 'image' },
   { name: 'image2', label: 'Spotlight only: second portrait (optional)', type: 'image', removable: true },
   { name: 'image3', label: 'Spotlight only: third portrait (optional)', type: 'image', removable: true },
