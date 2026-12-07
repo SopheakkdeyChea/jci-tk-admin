@@ -35,13 +35,6 @@ export default function Layout({ items, badges, user, toast, onDismiss, onSignOu
             </NavLink>
           ))}
         </nav>
-        <div className="who">
-          <span className="avatar" aria-hidden="true">{initials}</span>
-          <span className="who-text">
-            <strong>{user.name}</strong>
-            <span>{user.role}</span>
-          </span>
-        </div>
       </aside>
       <main>
         <header className="top">
@@ -50,6 +43,13 @@ export default function Layout({ items, badges, user, toast, onDismiss, onSignOu
             <p>{page.subtitle}</p>
           </div>
           <div className="top-tools">
+            <div className="me">
+              <span className="avatar" aria-hidden="true">{initials}</span>
+              <span className="me-text">
+                <strong>{user.name}</strong>
+                <span>{user.role}</span>
+              </span>
+            </div>
             <button type="button" className="tool" onClick={toggleTheme} aria-pressed={theme === 'dark'}
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>
               <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} />
