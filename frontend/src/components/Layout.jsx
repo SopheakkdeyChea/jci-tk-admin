@@ -41,9 +41,6 @@ export default function Layout({ items, badges, user, toast, onDismiss, onSignOu
             <strong>{user.name}</strong>
             <span>{user.role}</span>
           </span>
-          <button type="button" className="who-out" onClick={onSignOut} aria-label="Sign out" title="Sign out">
-            <Icon name="logout" size={18} />
-          </button>
         </div>
       </aside>
       <main>
@@ -58,6 +55,7 @@ export default function Layout({ items, badges, user, toast, onDismiss, onSignOu
               <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} />
             </button>
             <a className="btn" href={SITE} target="_blank" rel="noreferrer">View website <Icon name="external" size={16} /></a>
+            <button type="button" className="btn" onClick={onSignOut}><Icon name="logout" size={16} /> Log out</button>
           </div>
         </header>
         {toast && (
