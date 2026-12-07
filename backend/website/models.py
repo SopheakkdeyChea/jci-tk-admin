@@ -49,6 +49,12 @@ class BoardMember(Timestamped):
     photo = image_field("board/")
     duty = models.TextField(blank=True, help_text="About this role")
     duty_kh = models.TextField(blank=True)
+    occupation = models.CharField(max_length=160, blank=True, help_text="Occupation / company")
+    occupation_kh = models.CharField(max_length=200, blank=True)
+    member_since = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Year they joined JCI")
+    contact = models.CharField(max_length=160, blank=True, help_text="Shown publicly: phone, email or Telegram")
+    bio = models.TextField(blank=True, help_text="Biography")
+    bio_kh = models.TextField(blank=True)
     order = models.PositiveIntegerField(default=0)
 
     class Meta:

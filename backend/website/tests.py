@@ -276,6 +276,19 @@ class AdminFlowTests(Base):
         self.client.patch(url, {"action": "draft"}, format="json")
         self.assertIsNone(self.client.get("/api/public/president-message/").data)
 
+    def test_board_member_profile_fields(self):
+        models.BoardYear.objects.create(year=2026)
+        body = {"year": 2026, "name": "Ruos", "role": "President", "group": "Executive officers", "occupation": "Banker",
+                "member_since": 2019, "contact": "012 345 678", "bio": "Line one.\n\nLine two.", "bio_kh": "សាត"}
+        made = self.client.post("/api/admin/board-members/", body)
+        self.assertEqual(made.status_code, 201, made.data)
+        row = next(r for r in self.client.get("/api/public/content/").data["board"] if r["name"] == "Ruos")
+        self.assertEqual((row["occupation"], row["member_since"], row["contact"]), ("Banker", 2019, "012 345 678"))
+        self.assertEqual(row["bio_kh"], "សាត")
+        blank = self.client.post("/api/admin/board-members/", {"year": 2026, "name": "Sok", "role": "Director", "group": "Directors"})
+        self.assertEqual(blank.status_code, 201)
+        self.assertIsNone(blank.data["member_since"])
+
     def test_board_years(self):
         models.BoardYear.objects.create(year=2026)
         self.assertEqual(self.client.post("/api/admin/board-years/").data["year"], 2027)

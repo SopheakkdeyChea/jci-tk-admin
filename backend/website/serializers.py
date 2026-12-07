@@ -16,7 +16,8 @@ class BoardMemberSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = models.BoardMember
-        fields = ["id", "year", "name", "name_kh", "role", "role_kh", "group", "photo", "order", "duty", "duty_kh"]
+        fields = ["id", "year", "name", "name_kh", "role", "role_kh", "group", "photo", "order", "duty", "duty_kh",
+                  "occupation", "occupation_kh", "member_since", "contact", "bio", "bio_kh"]
 
 
 class PresidentMessageSerializer(serializers.ModelSerializer):

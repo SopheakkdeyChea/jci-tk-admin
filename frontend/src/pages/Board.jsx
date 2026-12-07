@@ -47,6 +47,12 @@ export default function Board() {
     { name: 'order', label: 'Order on the page', type: 'number' },
     { name: 'duty', label: 'About this role (English)', type: 'textarea', rows: 3 },
     { name: 'duty_kh', label: 'About this role (Khmer)', type: 'textarea', rows: 3, lang: 'km' },
+    { name: 'occupation', label: 'Occupation / company (English)' },
+    { name: 'occupation_kh', label: 'Occupation / company (Khmer)', lang: 'km' },
+    { name: 'member_since', label: 'JCI member since (year)', type: 'number' },
+    { name: 'contact', label: 'Contact (shown on the website)' },
+    { name: 'bio', label: 'Biography (English)', type: 'textarea', rows: 5 },
+    { name: 'bio_kh', label: 'Biography (Khmer)', type: 'textarea', rows: 5, lang: 'km' },
     { name: 'photo', label: 'Photo (portrait, 3:4)', type: 'image' },
   ];
 
