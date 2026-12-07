@@ -86,7 +86,8 @@ main > form { display: flex; flex-direction: column; gap: 16px; }
 .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
 .panel-head h2 { margin: 0; }
 .list > .grid2 { margin-bottom: 12px; }
-.cards2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; align-items: start; }
+.cards2 { column-width: 340px; column-gap: 16px; }
+.cards2 > .card { break-inside: avoid; margin-bottom: 16px; }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px; }
 .stat { position: relative; display: block; color: var(--text); text-decoration: none; padding-right: 76px; transition: transform .15s, border-color .15s; }
 a.stat:hover { border-color: var(--blue); transform: translateY(-2px); }
@@ -163,7 +164,6 @@ dd { margin: 0; overflow-wrap: anywhere; }
   .nav.active::before { left: -16px; }
   main { padding: 18px 14px; }
   .split > .list, .split > .panel, .split > .stack { flex-basis: 100%; }
-  .cards2 { grid-template-columns: 1fr; }
 }
 @media (max-width: 520px) {
   .grid2 { grid-template-columns: 1fr; }
