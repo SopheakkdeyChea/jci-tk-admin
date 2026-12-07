@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 
 const TONES = {
   blue: ['New', 'Ongoing'],
-  amber: ['Pending', 'Interview', 'Contacted', 'Planned', 'Invited'],
-  green: ['Approved', 'Confirmed', 'Attended', 'Published', 'Shown', 'Active', 'Completed', 'Paid'],
+  amber: ['Pending', 'Interview', 'Contacted', 'Planned', 'Invited', 'Scheduled'],
+  green: ['Approved', 'Confirmed', 'Attended', 'Published', 'Shown', 'Active', 'Completed', 'Paid', 'Live'],
   red: ['Rejected', 'Expired', 'Cancelled', 'Declined'],
 };
 

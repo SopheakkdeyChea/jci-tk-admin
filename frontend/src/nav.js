@@ -3,6 +3,7 @@ export const NAV = [
   { path: '/', icon: 'dashboard', label: 'Dashboard', area: null, subtitle: 'An overview of what needs attention' },
   { path: '/president-message', icon: 'message', label: 'President’s message', area: 'content', subtitle: 'Shown at the top of the Board page' },
   { path: '/board', icon: 'board', label: 'Board years', area: 'content', subtitle: 'The board members for each year' },
+  { path: '/banners', icon: 'banners', label: 'Banners', area: 'content', subtitle: 'The slideshow at the top of the home page' },
   { path: '/events', icon: 'events', label: 'Events', area: 'events', subtitle: 'Add events and set the number of seats' },
   { path: '/registrations', icon: 'registrations', label: 'Registrations', area: 'events', badge: 'registrations', subtitle: 'People who signed up for events' },
   { path: '/projects', icon: 'projects', label: 'Projects', area: 'content', subtitle: 'Projects shown on the website' },

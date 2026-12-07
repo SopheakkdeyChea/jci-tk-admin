@@ -139,6 +139,13 @@ class NewsViewSet(ContentViewSet):
     search_fields = ("title", "title_kh")
 
 
+class BannerViewSet(ContentViewSet):
+    queryset = models.Banner.objects.all()
+    serializer_class = serializers.BannerSerializer
+    status_field = None
+    search_fields = ("title", "title_kh", "subtitle")
+
+
 class SponsorViewSet(AdminViewSet):
     queryset = models.Sponsor.objects.all()
     serializer_class = serializers.SponsorSerializer

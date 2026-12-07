@@ -5,6 +5,7 @@ import Layout from './components/Layout.jsx';
 import { AppContext } from './context.js';
 import { allowed, NAV } from './nav.js';
 import Applications from './pages/Applications.jsx';
+import Banners from './pages/Banners.jsx';
 import Board from './pages/Board.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Events from './pages/Events.jsx';
@@ -21,7 +22,7 @@ import Sponsors from './pages/Sponsors.jsx';
 import Users from './pages/Users.jsx';
 
 const PAGES = {
-  '/': Dashboard, '/president-message': President, '/board': Board, '/events': Events, '/registrations': Registrations,
+  '/': Dashboard, '/president-message': President, '/board': Board, '/banners': Banners, '/events': Events, '/registrations': Registrations,
   '/projects': Projects, '/news': News, '/sponsors': Sponsors, '/members': Members, '/applications': Applications,
   '/payments': Payments, '/users': Users, '/settings': Settings,
 };

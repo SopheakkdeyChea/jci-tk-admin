@@ -150,6 +150,23 @@ def public_events(request=None):
     ]
 
 
+MAX_PUBLIC_BANNERS = 5
+
+
+def public_banners(request):
+    """Banners that are on and inside their dates, at most five. Nothing private is included."""
+    today = timezone.localdate()
+    rows = models.Banner.objects.filter(active=True).filter(
+        Q(start_date__isnull=True) | Q(start_date__lte=today), Q(end_date__isnull=True) | Q(end_date__gte=today)
+    )[:MAX_PUBLIC_BANNERS]
+    return [
+        {"id": b.id, "image": request.build_absolute_uri(b.image.url), "focus": b.focus,
+         "title": b.title, "title_kh": b.title_kh, "subtitle": b.subtitle, "subtitle_kh": b.subtitle_kh,
+         "button_text": b.button_text, "button_text_kh": b.button_text_kh, "button_link": b.button_link}
+        for b in rows
+    ]
+
+
 def public_settings():
     data = dict(SiteSettingsSerializer(models.SiteSettings.load()).data)
     data.pop("membership_fee", None)
@@ -170,6 +187,7 @@ class PublicContent(Public, APIView):
         response = Response({
             "today": timezone.localdate().isoformat(),
             "events": public_events(request),
+            "banners": public_banners(request),
             "projects": ProjectSerializer(models.Project.objects.all(), many=True, context=context).data,
             "news": NewsSerializer(models.News.objects.filter(status="Published"), many=True, context=context).data,
             "board_years": list(models.BoardYear.objects.values_list("year", flat=True)),

@@ -322,3 +322,65 @@ class EventPhotoTests(Base):
             self.client.force_authenticate(None)
             row = self.client.get("/api/public/content/").json()["events"][0]
             self.assertTrue(row["image"].startswith("http") and "events/" in row["image"])
+
+
+class BannerTests(Base):
+    def png(self, name="b.png"):
+        import io
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+        buf = io.BytesIO(); Image.new("RGB", (20, 10), "navy").save(buf, "PNG")
+        return SimpleUploadedFile(name, buf.getvalue(), "image/png")
+
+    def make(self, **extra):
+        return models.Banner.objects.create(image=self.png(), **extra)
+
+    def test_public_shows_only_live_banners_in_order_without_private_fields(self):
+        import tempfile
+        today = timezone.localdate()
+        with self.settings(MEDIA_ROOT=tempfile.mkdtemp()):
+            self.make(title="Second", order=2)
+            self.make(title="First", order=1, start_date=today - timedelta(days=1), end_date=today)
+            self.make(title="Hidden", active=False)
+            self.make(title="Future", start_date=today + timedelta(days=1))
+            self.make(title="Over", end_date=today - timedelta(days=1))
+            rows = self.client.get("/api/public/content/").json()["banners"]
+        self.assertEqual([r["title"] for r in rows], ["First", "Second"])
+        self.assertTrue(rows[0]["image"].startswith("http"))
+        self.assertNotIn("active", rows[0])
+        self.assertNotIn("start_date", rows[0])
+
+    def test_at_most_five_public_banners(self):
+        import tempfile
+        with self.settings(MEDIA_ROOT=tempfile.mkdtemp()):
+            for i in range(7):
+                self.make(title=f"B{i}", order=i)
+            self.assertEqual(len(self.client.get("/api/public/content/").json()["banners"]), 5)
+
+    def test_admin_can_add_edit_and_see_state(self):
+        import tempfile
+        self.client.force_authenticate(self.admin)
+        with self.settings(MEDIA_ROOT=tempfile.mkdtemp()):
+            created = self.client.post("/api/admin/banners/", {
+                "image": self.png(), "active": "true", "title": "Join us", "button_text": "Apply", "button_link": "/join", "focus": "left", "order": 1,
+            }, format="multipart")
+            self.assertEqual(created.status_code, 201, created.data)
+            self.assertEqual(created.data["state"], "Live")
+            changed = self.client.patch(f"/api/admin/banners/{created.data['id']}/", {"active": False}, format="json")
+            self.assertEqual(changed.data["state"], "Hidden")
+
+    def test_validation(self):
+        import tempfile
+        self.client.force_authenticate(self.admin)
+        with self.settings(MEDIA_ROOT=tempfile.mkdtemp()):
+            def post(**data):
+                return self.client.post("/api/admin/banners/", {"image": self.png(), **data}, format="multipart")
+            self.assertEqual(post(button_link="javascript:alert(1)").status_code, 400)
+            self.assertEqual(post(button_text="Go").status_code, 400)  # button without a link
+            self.assertEqual(post(start_date="2026-05-02", end_date="2026-05-01").status_code, 400)
+            self.assertEqual(self.client.post("/api/admin/banners/", {"title": "No photo"}, format="multipart").status_code, 400)
+
+    def test_needs_content_permission(self):
+        self.assertEqual(self.client.get("/api/admin/banners/").status_code, 401)
+        self.client.force_authenticate(self.user("Treasurer"))
+        self.assertEqual(self.client.get("/api/admin/banners/").status_code, 403)

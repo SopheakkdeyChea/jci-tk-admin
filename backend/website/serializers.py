@@ -57,6 +57,31 @@ class NewsSerializer(serializers.ModelSerializer):
         exclude = ["created_at", "updated_at"]
 
 
+class BannerSerializer(serializers.ModelSerializer):
+    state = serializers.SerializerMethodField()
+
+    class Meta:
+        model = models.Banner
+        exclude = ["created_at", "updated_at"]
+
+    def get_state(self, obj):
+        return obj.state()
+
+    def validate_button_link(self, value):
+        value = value.strip()
+        if value and not (value.startswith("/") or value.startswith("https://") or value.startswith("http://")):
+            raise serializers.ValidationError("Use a page such as /events, or a full address starting with https://")
+        return value
+
+    def validate(self, data):
+        start, end = data.get("start_date"), data.get("end_date")
+        if start and end and end < start:
+            raise serializers.ValidationError({"end_date": "The end date is before the start date."})
+        if data.get("button_text") and not (data.get("button_link") or (self.instance and self.instance.button_link)):
+            raise serializers.ValidationError({"button_link": "Add a link for the button."})
+        return data
+
+
 class SponsorSerializer(serializers.ModelSerializer):
     class Meta:
         model = models.Sponsor

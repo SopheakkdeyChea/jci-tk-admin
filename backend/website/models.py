@@ -1,5 +1,6 @@
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils import timezone
 
 MAX_IMAGE_MB = 5
 
@@ -170,6 +171,42 @@ class News(Timestamped):
     class Meta:
         ordering = ["-date", "-id"]
         verbose_name_plural = "news"
+
+
+class Banner(Timestamped):
+    """A slide of the home page banner. With no live banners the website shows its built-in team photo."""
+
+    FOCUS = [("left", "Left"), ("center", "Centre"), ("right", "Right")]
+
+    image = models.ImageField(upload_to="banners/", validators=[check_image_size])
+    focus = models.CharField(max_length=6, choices=FOCUS, default="center", help_text="Which part of the photo stays visible on phones")
+    title = models.CharField(max_length=120, blank=True)
+    title_kh = models.CharField(max_length=240, blank=True)
+    subtitle = models.CharField(max_length=300, blank=True)
+    subtitle_kh = models.CharField(max_length=600, blank=True)
+    button_text = models.CharField(max_length=40, blank=True)
+    button_text_kh = models.CharField(max_length=100, blank=True)
+    button_link = models.CharField(max_length=300, blank=True, help_text="A page such as /events, or a full https:// address")
+    active = models.BooleanField(default=True)
+    start_date = models.DateField(null=True, blank=True)
+    end_date = models.DateField(null=True, blank=True)
+    order = models.PositiveIntegerField(default=0, help_text="Smaller numbers come first")
+
+    class Meta:
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return self.title or f"Banner {self.pk}"
+
+    def state(self, today=None):
+        today = today or timezone.localdate()
+        if not self.active:
+            return "Hidden"
+        if self.start_date and self.start_date > today:
+            return "Scheduled"
+        if self.end_date and self.end_date < today:
+            return "Ended"
+        return "Live"
 
 
 class SponsorTier(models.TextChoices):
