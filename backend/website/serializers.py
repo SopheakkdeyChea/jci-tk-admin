@@ -35,8 +35,20 @@ class EventSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = models.Event
-        fields = ["id", "title", "title_kh", "date", "time", "venue", "venue_kh", "category", "capacity", "status", "registered", "link", "image", "sample"]
+        fields = ["id", "title", "title_kh", "date", "time", "venue", "venue_kh", "category", "capacity", "status", "registered", "link", "map_url", "image", "sample"]
         extra_kwargs = {"image": {"allow_null": True}}
+
+
+class EventPhotoSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = models.EventPhoto
+        fields = ["id", "event", "image"]
+
+    def validate(self, data):
+        event = data.get("event")
+        if event and event.photos.count() >= models.EventPhoto.MAX_PER_EVENT:
+            raise serializers.ValidationError({"detail": f"An album can hold {models.EventPhoto.MAX_PER_EVENT} photos. Delete one first."})
+        return data
 
 
 class RegistrationSerializer(serializers.ModelSerializer):

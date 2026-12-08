@@ -53,7 +53,12 @@ folders = {
         request("Delete empty year", "DELETE", A + "board-years/{{board_year_id}}/"),
     ] + crud(A + "board-members/", "board_member_id", {"year": 2026, "name": "Name", "role": "Director", "group": "Directors"}, "?year=2026")
     + [request("Upload photo", "PATCH", A + "board-members/{{board_member_id}}/", form={"photo": None})],
-    "Events": crud(A + "events/", "event_id", {"title": "New event", "date": "2027-06-01", "time": "08:30", "capacity": 30, "status": "Draft"}, "?status=Published&search="),
+    "Events": crud(A + "events/", "event_id", {"title": "New event", "date": "2027-06-01", "time": "08:30", "capacity": 30, "map_url": "https://maps.app.goo.gl/...", "status": "Draft"}, "?status=Published&search="),
+    "Event photos": [
+        request("List one event's album", "GET", A + "event-photos/?event={{event_id}}&page_size=50"),
+        request("Add a photo (form-data, image is a file)", "POST", A + "event-photos/", form={"event": "{{event_id}}", "image": None}),
+        request("Delete a photo", "DELETE", A + "event-photos/{{event_photo_id}}/"),
+    ],
     "Registrations": [
         request("List", "GET", A + "registrations/?event={{event_id}}&status=Pending"),
         request("Change status", "PATCH", A + "registrations/{{registration_id}}/", {"status": "Confirmed"}),

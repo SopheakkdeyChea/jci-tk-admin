@@ -375,7 +375,7 @@
             "url": "{{base_url}}/api/admin/events/",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"New event\",\n  \"date\": \"2027-06-01\",\n  \"time\": \"08:30\",\n  \"capacity\": 30,\n  \"status\": \"Draft\"\n}"
+              "raw": "{\n  \"title\": \"New event\",\n  \"date\": \"2027-06-01\",\n  \"time\": \"08:30\",\n  \"capacity\": 30,\n  \"map_url\": \"https://maps.app.goo.gl/...\",\n  \"status\": \"Draft\"\n}"
             }
           }
         },
@@ -392,7 +392,7 @@
             "url": "{{base_url}}/api/admin/events/{{event_id}}/",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"New event\",\n  \"date\": \"2027-06-01\",\n  \"time\": \"08:30\",\n  \"capacity\": 30,\n  \"status\": \"Draft\"\n}"
+              "raw": "{\n  \"title\": \"New event\",\n  \"date\": \"2027-06-01\",\n  \"time\": \"08:30\",\n  \"capacity\": 30,\n  \"map_url\": \"https://maps.app.goo.gl/...\",\n  \"status\": \"Draft\"\n}"
             }
           }
         },
@@ -402,6 +402,50 @@
             "method": "DELETE",
             "header": [],
             "url": "{{base_url}}/api/admin/events/{{event_id}}/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Event photos",
+      "item": [
+        {
+          "name": "List one event's album",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/admin/event-photos/?event={{event_id}}&page_size=50"
+          }
+        },
+        {
+          "name": "Add a photo (form-data, image is a file)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/admin/event-photos/",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "event",
+                  "type": "text",
+                  "value": "{{event_id}}"
+                },
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete a photo",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/admin/event-photos/{{event_photo_id}}/"
           }
         }
       ]

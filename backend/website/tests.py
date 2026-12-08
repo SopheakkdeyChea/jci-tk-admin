@@ -639,6 +639,71 @@ class VisitDetailTests(Base):
         self.assertEqual(models.VisitStat.objects.filter(kind="source").get().label, "Direct")
 
 
+class EventExtrasTests(Base):
+    def upload(self, event, kind="PNG", name="a.png"):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        return self.client.post("/api/admin/event-photos/", {"event": event.id, "image": SimpleUploadedFile(name, picture(kind), content_type="image/png")}, format="multipart")
+
+    def public_event(self, title):
+        return next(e for e in self.client.get("/api/public/content/").json()["events"] if e["title"] == title)
+
+    def test_spots_left_and_map_link_are_public(self):
+        event = self.event(title="Training", status="Published", capacity=3, map_url="https://maps.app.goo.gl/x")
+        for n in range(2):
+            models.Registration.objects.create(event=event, full_name=f"P{n}", phone="1", email=f"p{n}@x.com")
+        models.Registration.objects.create(event=event, full_name="Gone", phone="1", email="g@x.com", status="Cancelled")
+        shown = self.public_event("Training")
+        self.assertEqual((shown["spots_left"], shown["full"], shown["map_url"]), (1, False, "https://maps.app.goo.gl/x"))
+        models.Registration.objects.create(event=event, full_name="Last", phone="1", email="l@x.com")
+        self.assertEqual((self.public_event("Training")["spots_left"], self.public_event("Training")["full"]), (0, True))
+
+    @media()
+    def test_admin_uploads_photos_and_they_show_on_the_website(self):
+        event = self.event(title="Done", status="Published")
+        self.assertEqual(self.upload(event).status_code, 401)
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(self.upload(event).status_code, 201)
+        self.assertEqual(self.upload(event, name="b.png").status_code, 201)
+        listed = self.client.get(f"/api/admin/event-photos/?event={event.id}&page_size=50").json()
+        self.assertEqual(listed["count"], 2)
+        self.client.force_authenticate(None)
+        photos = self.public_event("Done")["photos"]
+        self.assertEqual(len(photos), 2)
+        self.assertTrue(photos[0]["thumb"].startswith("http") and photos[0]["url"].startswith("http"))
+
+    @media()
+    def test_photos_of_a_draft_event_are_not_public_and_non_images_are_refused(self):
+        draft = self.event(title="Secret", status="Draft")
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(self.upload(draft).status_code, 201)
+        bad = self.client.post("/api/admin/event-photos/", {"event": draft.id, "image": SimpleUploadedFileText()}, format="multipart")
+        self.assertEqual(bad.status_code, 400)
+        self.client.force_authenticate(None)
+        self.assertNotIn("Secret", str(self.client.get("/api/public/content/").json()))
+
+    @media()
+    def test_an_album_has_a_limit_and_photos_can_be_deleted(self):
+        event = self.event(title="Big", status="Published")
+        self.client.force_authenticate(self.admin)
+        for _ in range(models.EventPhoto.MAX_PER_EVENT):
+            self.assertEqual(self.upload(event).status_code, 201)
+        self.assertEqual(self.upload(event).status_code, 400)
+        first = models.EventPhoto.objects.first()
+        self.assertEqual(self.client.delete(f"/api/admin/event-photos/{first.id}/").status_code, 204)
+        self.assertEqual(self.upload(event).status_code, 201)
+
+    @media()
+    def test_only_event_managers_can_touch_photos(self):
+        event = self.event(title="E", status="Published")
+        self.client.force_authenticate(self.user("Treasurer"))  # no access to the events area
+        self.assertEqual(self.client.get("/api/admin/event-photos/").status_code, 403)
+
+
+def SimpleUploadedFileText():
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    return SimpleUploadedFile("x.png", b"not a picture", content_type="image/png")
+
+
 class StudentDiscountTests(Base):
     def apply(self, **extra):
         body = {"full_name": "New Person", "name_in_khmer": "", "date_of_birth": "2000-01-01", "phone_number": "012", "email": "n@x.com",

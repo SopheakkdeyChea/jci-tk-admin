@@ -111,6 +111,17 @@ class EventViewSet(AdminViewSet):
         return super().filter_queryset(queryset).order_by(past, "date", "id")
 
 
+class EventPhotoViewSet(AdminViewSet):
+    """The pictures of one event's album: GET ?event=ID, POST (event, image), DELETE."""
+
+    queryset = models.EventPhoto.objects.all()
+    serializer_class = serializers.EventPhotoSerializer
+    permission_classes = [AreaPermission]
+    area = "events"
+    status_field = None
+    filter_params = {"event": "event_id"}
+
+
 class RegistrationViewSet(AdminViewSet):
     queryset = models.Registration.objects.select_related("event")
     serializer_class = serializers.RegistrationSerializer

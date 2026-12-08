@@ -166,15 +166,18 @@ class PublicList(Public, ListAPIView):
 
 
 def public_events(request=None):
-    """Published events. Says whether an event is full, but not how many people signed up."""
-    rows = models.Event.objects.filter(status="Published").annotate(
+    """Published events with the seats still free and the album. How many people signed up is not shown, only what is left."""
+    rows = models.Event.objects.filter(status="Published").prefetch_related("photos").annotate(
         taken=Count("registrations", filter=~Q(registrations__status="Cancelled"))
     )
+    absolute = (lambda f: request.build_absolute_uri(f.url)) if request else (lambda f: f.url)
     return [
         {"id": e.id, "title": e.title, "title_kh": e.title_kh, "date": e.date.isoformat(),
          "time": e.time.strftime("%H:%M") if e.time else None, "venue": e.venue, "venue_kh": e.venue_kh, "category": e.category,
-         "link": e.link, "sample": e.sample, "full": e.taken >= e.capacity,
-         "image": (request.build_absolute_uri(e.image.url) if request else e.image.url) if e.image else None}
+         "link": e.link, "map_url": e.map_url, "sample": e.sample, "full": e.taken >= e.capacity,
+         "spots_left": max(e.capacity - e.taken, 0),
+         "photos": [{"thumb": resized(absolute(p.image), 600), "url": resized(absolute(p.image), 1600)} for p in e.photos.all()],
+         "image": absolute(e.image) if e.image else None}
         for e in rows.order_by("date", "id")
     ]
 

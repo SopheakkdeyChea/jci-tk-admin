@@ -98,6 +98,7 @@ class Event(Timestamped):
     category = models.CharField(max_length=20, choices=Category.choices, default=Category.TRAINING)
     capacity = models.PositiveIntegerField(default=30)
     link = models.URLField(blank=True, max_length=500, help_text="News report, shown on past events")
+    map_url = models.URLField(blank=True, max_length=500, help_text="Google Maps link. When empty, the website searches for the venue name")
     image = image_field("events/")
     sample = models.BooleanField(default=False, help_text="Shows a Sample label on the website")
     status = models.CharField(max_length=10, choices=PublishStatus.choices, default=PublishStatus.DRAFT)
@@ -110,6 +111,22 @@ class Event(Timestamped):
 
     def seats_taken(self):
         return self.registrations.exclude(status=RegistrationStatus.CANCELLED).count()
+
+
+class EventPhoto(models.Model):
+    """A picture in an event's album, shown on the website's Gallery."""
+
+    MAX_PER_EVENT = 40
+
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="photos")
+    image = models.ImageField(upload_to="event-photos/", validators=[check_image_size])
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self):
+        return f"{self.event} photo {self.pk}"
 
 
 class RegistrationStatus(models.TextChoices):
