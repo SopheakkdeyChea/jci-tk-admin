@@ -7,7 +7,7 @@ import re
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import F
+from django.db.models import F, Sum
 from django.db.models import Count, Q
 from django.utils import timezone
 from rest_framework import serializers
@@ -185,6 +185,16 @@ def public_settings():
     return data
 
 
+def public_visitors():
+    """The countries that visited, most visits first. None while the admin keeps this switched off."""
+    if not models.SiteSettings.load().show_visitors:
+        return None
+    rows = (models.VisitDay.objects.exclude(country=models.VisitDay.UNKNOWN)
+            .values("country").annotate(total=Sum("count")).order_by("-total", "country"))
+    codes = [r["country"] for r in rows]
+    return {"count": len(codes), "countries": codes[:12]}
+
+
 def public_about(request):
     about = AboutPageSerializer(models.AboutPage.load(), context={"request": request}).data
     data = dict(about)
@@ -216,6 +226,7 @@ class PublicContent(Public, APIView):
             "sponsors": SponsorSerializer(models.Sponsor.objects.filter(shown=True), many=True, context=context).data,
             "settings": public_settings(),
             "about": public_about(request),
+            "visitors": public_visitors(),
         }
         # smaller, lighter copies of the pictures: the website shows them small, so full-size files only slow it down
         for key, field, width in (("events", "image", 900), ("projects", "image", 900), ("news", "image", 900),

@@ -25,6 +25,9 @@ const CARDS = [
     { name: 'default_language', label: 'Default language', type: 'select', options: ['English', 'Khmer'] },
     { name: 'membership_fee', label: 'Yearly fee (USD)', type: 'number', step: '0.01' },
   ]],
+  ['Visitor countries', [
+    { name: 'show_visitors', label: 'Show flags in the website footer', type: 'boolean', labels: ['Show', 'Hide'], wide: true },
+  ]],
 ];
 
 export default function Settings() {

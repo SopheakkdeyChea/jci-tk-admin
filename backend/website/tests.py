@@ -514,3 +514,13 @@ class VisitorTests(Base):
         self.assertEqual(self.client.get("/api/admin/visitors/").status_code, 401)
         self.client.force_authenticate(self.user("Editor"))
         self.assertEqual(self.client.get("/api/admin/visitors/").status_code, 403)
+
+    def test_public_site_gets_countries_only_when_switched_on(self):
+        for code in ("KH", "KH", "TH", "nonsense"):
+            self.visit(code)
+        self.assertIsNone(self.client.get("/api/public/content/").json()["visitors"])  # off by default
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(self.client.patch("/api/admin/settings/", {"show_visitors": True}, format="json").status_code, 200)
+        self.client.force_authenticate(None)
+        shown = self.client.get("/api/public/content/").json()["visitors"]
+        self.assertEqual(shown, {"count": 2, "countries": ["KH", "TH"]})  # unknown visits are not a country
