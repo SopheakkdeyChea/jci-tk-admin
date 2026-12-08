@@ -70,7 +70,7 @@ export default function Visitors() {
         <div className="card stat"><span className="stat-label">Countries</span><span className="stat-value">{data.country_count}</span></div>
         <div className="card stat">
           <span className="stat-label">Top country</span>
-          <span className="stat-value top">{top ? <><Flag code={top.code} /><span>{countryName(top.code)}</span></> : '—'}</span>
+          <span className="stat-value stat-top">{top ? <><Flag code={top.code} /><span>{countryName(top.code)}</span></> : '—'}</span>
           {top && <span className="stat-note muted">{top.share}% of visits</span>}
         </div>
       </div>

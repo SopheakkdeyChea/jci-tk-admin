@@ -51,7 +51,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .who-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.35; font-size: 13px; }
 .who-text strong { color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .who-text span { color: #9FB2D6; font-size: 12px; }
-.me { position: relative; }
+.me { position: relative; display: flex; }
 .me-pill { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 14px 4px 5px; border: 1px solid var(--btn-line); border-radius: 999px; background: var(--btn-bg); color: var(--text); font: inherit; font-size: 14px; cursor: pointer; }
 .me-pill:hover { border-color: var(--blue); }
 .me-pill .avatar { width: 34px; height: 34px; }
@@ -69,7 +69,7 @@ main > form { display: flex; flex-direction: column; gap: 16px; }
 .top { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding-bottom: 6px; }
 .top p { margin: 0; color: var(--muted); }
 .top-tools { display: flex; align-items: center; gap: 10px; }
-.tool { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--btn-line); background: var(--btn-bg); color: var(--text); cursor: pointer; display: grid; place-items: center; }
+.tool { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--btn-line); background: var(--btn-bg); color: var(--text); cursor: pointer; display: grid; place-items: center; }
 .tool:hover { border-color: var(--blue); }
 
 .btn { font-weight: 700; font-size: 14px; cursor: pointer; border-radius: 10px; min-height: 40px; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--btn-line); background: var(--btn-bg); color: var(--text); text-decoration: none; white-space: nowrap; }
@@ -188,8 +188,8 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .dialog { width: min(480px, 100%); max-height: calc(100vh - 32px); overflow: auto; }
 
 /* Visitors page */
-.stats .stat:has(.stat-value.top), .stats .stat { padding-right: 20px; }
-.stat-value.top { display: flex; justify-content: flex-start; align-items: center; gap: 10px; font-size: 24px; line-height: 1.8; }
+.stats .stat:has(.stat-value.stat-top), .stats .stat { padding-right: 20px; }
+.stat-value.stat-top { display: flex; justify-content: flex-start; align-items: center; gap: 10px; font-size: 24px; line-height: 1.8; }
 .stat-note.up { color: var(--pill-green); }
 .stat-note.down { color: var(--danger); }
 .stat-note.muted { color: var(--muted); font-weight: 600; }
