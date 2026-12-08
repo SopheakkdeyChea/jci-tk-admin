@@ -67,6 +67,10 @@
       "value": "1"
     },
     {
+      "key": "contact_message_id",
+      "value": "1"
+    },
+    {
       "key": "member_id",
       "value": "1"
     },
@@ -615,6 +619,87 @@
       ]
     },
     {
+      "name": "Member stories",
+      "item": [
+        {
+          "name": "List",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/admin/member-stories/"
+          }
+        },
+        {
+          "name": "Get one",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/admin/member-stories/{{member_story_id}}/"
+          }
+        },
+        {
+          "name": "Create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/member-stories/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Member name\",\n  \"detail\": \"Member since 2024 · Business\",\n  \"quote\": \"A short quote.\",\n  \"shown\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/member-stories/{{member_story_id}}/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Member name\",\n  \"detail\": \"Member since 2024 · Business\",\n  \"quote\": \"A short quote.\",\n  \"shown\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/admin/member-stories/{{member_story_id}}/"
+          }
+        },
+        {
+          "name": "Upload photo",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{base_url}}/api/admin/member-stories/{{member_story_id}}/",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "photo",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Sponsors",
       "item": [
         {
@@ -673,6 +758,43 @@
             "method": "DELETE",
             "header": [],
             "url": "{{base_url}}/api/admin/sponsors/{{sponsor_id}}/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Contact messages",
+      "item": [
+        {
+          "name": "List",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/admin/contact-messages/"
+          }
+        },
+        {
+          "name": "Mark replied",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/admin/contact-messages/{{contact_message_id}}/replied/"
+          }
+        },
+        {
+          "name": "Mark new",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/admin/contact-messages/{{contact_message_id}}/mark-new/"
+          }
+        },
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/admin/contact-messages/{{contact_message_id}}/"
           }
         }
       ]
@@ -1099,6 +1221,26 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"full_name\": \"Name\",\n  \"name_in_khmer\": \"\",\n  \"date_of_birth\": \"2000-01-01\",\n  \"phone_number\": \"012 000 000\",\n  \"email\": \"person@example.com\",\n  \"you_are\": \"Student\",\n  \"school_or_company\": \"University name\",\n  \"area_that_interests\": \"Community Impact\",\n  \"why_do_you\": \"\",\n  \"consent\": \"on\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Contact message",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/contact-messages/",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Name\",\n  \"email\": \"person@example.com\",\n  \"phone_number\": \"\",\n  \"message\": \"Hello, I would like to know more.\",\n  \"consent\": \"on\"\n}"
             }
           }
         },

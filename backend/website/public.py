@@ -99,6 +99,13 @@ class SponsorForm(ConsentSerializer):
         return file
 
 
+class ContactForm(ConsentSerializer):
+    name = text(required=True)
+    email = serializers.EmailField()
+    phone_number = text(40)
+    message = text(3000, required=True)
+
+
 class PublicForm(Public, APIView):
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "public_forms"
@@ -159,6 +166,16 @@ class SponsorEnquiryCreate(PublicForm):
             logo=data["logo"],
         )
         telegram.alert_enquiry(enquiry)
+
+
+class ContactMessageCreate(PublicForm):
+    form = ContactForm
+
+    def save(self, data):
+        message = models.ContactMessage.objects.create(
+            name=data["name"], email=data["email"], phone=data["phone_number"], message=data["message"],
+        )
+        telegram.alert_contact(message)
 
 
 class PublicList(Public, ListAPIView):

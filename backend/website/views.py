@@ -236,6 +236,34 @@ class SponsorEnquiryViewSet(AdminViewSet):
         return Response(serializers.SponsorSerializer(sponsor, context={"request": request}).data)
 
 
+class ContactMessageViewSet(AdminViewSet):
+    """Messages from the Contact page: read them, mark them replied, delete them. They cannot be added or edited here."""
+
+    queryset = models.ContactMessage.objects.all()
+    serializer_class = serializers.ContactMessageSerializer
+    permission_classes = [AreaPermission]
+    area = "content"
+    search_fields = ("name", "email", "message")
+    http_method_names = ["get", "post", "delete", "head", "options"]
+
+    def create(self, request, *args, **kwargs):
+        return Response({"detail": "Messages come from the website."}, status=405)
+
+    def _set(self, value):
+        message = self.get_object()
+        message.status = value
+        message.save(update_fields=["status", "updated_at"])
+        return Response(self.get_serializer(message).data)
+
+    @action(detail=True, methods=["post"])
+    def replied(self, request, pk=None):
+        return self._set(models.MessageStatus.REPLIED)
+
+    @action(detail=True, methods=["post"], url_path="mark-new")
+    def mark_new(self, request, pk=None):
+        return self._set(models.MessageStatus.NEW)
+
+
 class SettingsView(APIView):
     permission_classes = [IsAdministrator]
 
@@ -288,6 +316,7 @@ class DashboardView(APIView):
             total = Payment.objects.filter(status="Paid").aggregate(t=Sum("amount"))["t"] or 0
             stat("fees", "Fees received", f"${total:,.2f}".replace(".00", ""), "/payments")
         if "content" in areas:
+            data["badges"]["messages"] = models.ContactMessage.objects.filter(status="New").count()
             latest = models.BoardYear.objects.filter(members__isnull=False).order_by("-year").first()
             if latest and not models.PresidentMessage.objects.filter(year=latest, status="Published").exists():
                 data["todos"].insert(0, {"text": "Write and publish the President’s message", "link": "/president-message"})

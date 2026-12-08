@@ -789,3 +789,48 @@ class EventDescriptionTests(Base):
         self.client.force_authenticate(None)
         shown = next(e for e in self.client.get("/api/public/content/").json()["events"] if e["title"] == "Forum")
         self.assertEqual((shown["description"], shown["description_kh"]), ("A day of talks.", "ខ្មែរ"))
+
+
+class ContactMessageTests(Base):
+    def body(self, **extra):
+        return {"name": "Dara <b>Sok</b>", "email": "d@x.com", "phone_number": "012 111", "message": "Do you meet on Saturdays? My secret.", "consent": "on", **extra}
+
+    def test_public_form_saves_and_alert_has_name_only(self):
+        sent = []
+
+        class Now:
+            def __init__(self, target, args, daemon): self.target, self.args = target, args
+            def start(self): self.target(*self.args)
+
+        with override_settings(TELEGRAM_BOT_TOKEN="t", TELEGRAM_CHAT_ID="1"), mock.patch("website.telegram.threading.Thread", Now), \
+                mock.patch("website.telegram._post", side_effect=sent.append), self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(self.client.post("/api/contact-messages/", self.body(), format="json").status_code, 201)
+        self.assertEqual(models.ContactMessage.objects.get().status, "New")
+        self.assertEqual(len(sent), 1)
+        self.assertIn("From: Dara &lt;b&gt;Sok&lt;/b&gt;", sent[0])
+        for private in ("d@x.com", "012 111", "secret"):
+            self.assertNotIn(private, sent[0])
+
+    def test_form_checks_the_fields(self):
+        for bad in ({"message": ""}, {"email": "nope"}, {"name": ""}, {"consent": ""}, {"message": "x" * 3001}):
+            self.assertEqual(self.client.post("/api/contact-messages/", self.body(**bad), format="json").status_code, 400, bad)
+        self.assertEqual(models.ContactMessage.objects.count(), 0)
+
+    def test_admin_reads_marks_and_deletes(self):
+        message = models.ContactMessage.objects.create(name="A", email="a@x.com", message="Hi")
+        self.assertEqual(self.client.get("/api/admin/contact-messages/").status_code, 401)
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(self.client.get("/api/admin/contact-messages/").json()["counts"]["New"], 1)
+        self.assertEqual(self.client.get("/api/admin/dashboard/").json()["badges"]["messages"], 1)
+        self.assertEqual(self.client.post(f"/api/admin/contact-messages/{message.id}/replied/").json()["status"], "Replied")
+        self.assertEqual(self.client.get("/api/admin/dashboard/").json()["badges"]["messages"], 0)
+        self.assertEqual(self.client.post(f"/api/admin/contact-messages/{message.id}/mark-new/").json()["status"], "New")
+        self.assertEqual(self.client.post("/api/admin/contact-messages/", {"name": "x"}).status_code, 405)
+        self.assertEqual(self.client.patch(f"/api/admin/contact-messages/{message.id}/", {"message": "Changed"}).status_code, 405)
+        self.assertEqual(self.client.delete(f"/api/admin/contact-messages/{message.id}/").status_code, 204)
+
+    def test_content_editors_only(self):
+        self.client.force_authenticate(self.user("Treasurer"))
+        self.assertEqual(self.client.get("/api/admin/contact-messages/").status_code, 403)
+        self.client.force_authenticate(self.user("Editor"))
+        self.assertEqual(self.client.get("/api/admin/contact-messages/").status_code, 200)

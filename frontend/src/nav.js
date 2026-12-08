@@ -10,6 +10,7 @@ export const NAV = [
   { path: '/registrations', icon: 'registrations', label: 'Registrations', area: 'events', badge: 'registrations', subtitle: 'People who signed up for events' },
   { path: '/projects', icon: 'projects', label: 'Projects', area: 'content', subtitle: 'Projects shown on the website' },
   { path: '/news', icon: 'news', label: 'News', area: 'content', subtitle: 'News and media coverage' },
+  { path: '/messages', icon: 'message', label: 'Messages', area: 'content', badge: 'messages', subtitle: 'Messages sent from the Contact page' },
   { path: '/sponsors', icon: 'sponsors', label: 'Sponsors', area: 'sponsors', badge: 'sponsors', subtitle: 'Sponsor logos and new enquiries' },
   { path: '/members', icon: 'members', label: 'Members', area: 'members', subtitle: 'The member directory' },
   { path: '/applications', icon: 'applications', label: 'Applications', area: 'members', badge: 'applications', subtitle: 'Membership applications from the website' },

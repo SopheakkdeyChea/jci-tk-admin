@@ -87,3 +87,11 @@ def alert_enquiry(enquiry):
         [("Organisation", enquiry.company), ("Contact person", enquiry.contact_person), ("Type of support", enquiry.support_type)],
         enquiry.created_at, "/sponsors?view=enquiries", "Open in admin portal",
     ))
+
+
+def alert_contact(message):
+    send_alert(_message(
+        "💬 New Message from the Contact page",
+        [("From", message.name)],
+        message.created_at, "/messages", "Read in admin portal",
+    ))

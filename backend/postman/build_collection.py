@@ -69,6 +69,12 @@ folders = {
     "Member stories": crud(A + "member-stories/", "member_story_id", {"name": "Member name", "detail": "Member since 2024 · Business", "quote": "A short quote.", "shown": True})
     + [request("Upload photo", "PATCH", A + "member-stories/{{member_story_id}}/", form={"photo": None})],
     "Sponsors": crud(A + "sponsors/", "sponsor_id", {"name": "Company", "tier": "In-Kind Sponsor", "shown": False}),
+    "Contact messages": [
+        request("List", "GET", A + "contact-messages/"),
+        request("Mark replied", "POST", A + "contact-messages/{{contact_message_id}}/replied/"),
+        request("Mark new", "POST", A + "contact-messages/{{contact_message_id}}/mark-new/"),
+        request("Delete", "DELETE", A + "contact-messages/{{contact_message_id}}/"),
+    ],
     "Sponsor enquiries": [
         request("List", "GET", A + "sponsor-enquiries/"),
         request("Mark contacted", "POST", A + "sponsor-enquiries/{{enquiry_id}}/contacted/"),
@@ -113,6 +119,8 @@ folders = {
         request("Membership application", "POST", "/api/membership-applications/", {
             "full_name": "Name", "name_in_khmer": "", "date_of_birth": "2000-01-01", "phone_number": "012 000 000",
             "email": "person@example.com", "you_are": "Student", "school_or_company": "University name", "area_that_interests": "Community Impact", "why_do_you": "", **consent}, auth=False),
+        request("Contact message", "POST", "/api/contact-messages/", {
+            "name": "Name", "email": "person@example.com", "phone_number": "", "message": "Hello, I would like to know more.", **consent}, auth=False),
         request("Sponsor enquiry (form-data, logo is a file)", "POST", "/api/sponsor-enquiries/", form={
             "company_or_organisation": "Company", "contact_person": "Name", "position": "", "phone_number": "012 000 000",
             "email": "person@example.com", "type_of_support": "Main Sponsor", "message": "", "consent": "on", "logo": None}, auth=False),
@@ -125,7 +133,7 @@ folders = {
 }
 
 variables = {"base_url": "http://localhost:8000", "email": "", "password": "", "access": "", "refresh": ""}
-for name in ["board_year", "board_member", "event", "registration", "project", "news", "sponsor", "enquiry", "member", "application", "payment", "user"]:
+for name in ["board_year", "board_member", "event", "registration", "project", "news", "sponsor", "enquiry", "contact_message", "member", "application", "payment", "user"]:
     variables[name + "_id"] = "1"
 
 collection = {

@@ -115,6 +115,13 @@ class SponsorEnquirySerializer(serializers.ModelSerializer):
         fields = ["id", "company", "contact_person", "position", "phone", "email", "support_type", "message", "logo", "status", "created_at"]
 
 
+class ContactMessageSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = models.ContactMessage
+        fields = ["id", "name", "email", "phone", "message", "status", "created_at"]
+        read_only_fields = ["name", "email", "phone", "message", "created_at"]
+
+
 class SiteSettingsSerializer(serializers.ModelSerializer):
     class Meta:
         model = models.SiteSettings

@@ -295,6 +295,24 @@ class SponsorEnquiry(Timestamped):
         verbose_name_plural = "sponsor enquiries"
 
 
+class MessageStatus(models.TextChoices):
+    NEW = "New"
+    REPLIED = "Replied"
+
+
+class ContactMessage(Timestamped):
+    """A message sent from the Contact page."""
+
+    name = models.CharField(max_length=120)
+    email = models.EmailField()
+    phone = models.CharField(max_length=40, blank=True)
+    message = models.TextField(max_length=3000)
+    status = models.CharField(max_length=10, choices=MessageStatus.choices, default=MessageStatus.NEW)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+
 class SiteSettings(models.Model):
     """One row only."""
 
