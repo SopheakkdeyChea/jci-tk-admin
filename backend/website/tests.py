@@ -524,3 +524,51 @@ class VisitorTests(Base):
         self.client.force_authenticate(None)
         shown = self.client.get("/api/public/content/").json()["visitors"]
         self.assertEqual(shown, {"count": 2, "countries": ["KH", "TH"]})  # unknown visits are not a country
+
+
+class StudentDiscountTests(Base):
+    def apply(self, **extra):
+        body = {"full_name": "New Person", "name_in_khmer": "", "date_of_birth": "2000-01-01", "phone_number": "012", "email": "n@x.com",
+                "area_that_interests": "Community Impact", "why_do_you": "", "consent": "on", **extra}
+        return self.client.post("/api/membership-applications/", body, format="json")
+
+    def test_student_pays_the_discounted_fee_from_settings(self):
+        settings = models.SiteSettings.load()
+        settings.membership_fee, settings.student_discount_percent = 40, 50
+        settings.save()
+        self.assertEqual(self.apply(you_are="Student", school_or_company="RUPP").status_code, 201)
+        self.assertEqual(self.apply(you_are="Company staff", school_or_company="ABC", email="b@x.com").status_code, 201)
+        student, staff = MembershipApplication.objects.order_by("id")
+        self.assertEqual((student.applicant_type, student.organisation, str(student.fee), student.occupation), ("Student", "RUPP", "20.00", "Student, RUPP"))
+        self.assertEqual((staff.applicant_type, str(staff.fee)), ("Company staff", "40.00"))
+
+    def test_discount_percent_and_fee_are_read_from_settings(self):
+        settings = models.SiteSettings.load()
+        settings.membership_fee, settings.student_discount_percent = 45, 30
+        settings.save()
+        self.apply(you_are="Student", school_or_company="RUPP")
+        self.assertEqual(str(MembershipApplication.objects.get().fee), "31.50")  # 45 less 30%
+        info = self.client.get("/api/public/content/").json()["settings"]
+        self.assertEqual(info["membership"], {"fee": "45.00", "student_fee": "31.50", "student_discount_percent": 30})
+        self.assertNotIn("membership_fee", info)
+
+    def test_fee_kept_when_settings_change_later(self):
+        self.apply(you_are="Student", school_or_company="RUPP")
+        settings = models.SiteSettings.load()
+        settings.membership_fee = 100
+        settings.save()
+        self.assertEqual(str(MembershipApplication.objects.get().fee), "20.00")
+
+    def test_student_must_name_a_school_and_type_must_be_known(self):
+        self.assertEqual(self.apply(you_are="Student").status_code, 400)
+        self.assertEqual(self.apply(you_are="Astronaut", school_or_company="X").status_code, 400)
+
+    def test_old_form_without_you_are_still_works(self):
+        self.assertEqual(self.apply(occupation_company="Banker").status_code, 201)
+        application = MembershipApplication.objects.get()
+        self.assertEqual((application.applicant_type, application.organisation, str(application.fee)), ("Other", "Banker", "40.00"))
+
+    def test_discount_can_be_changed_and_is_limited_to_100(self):
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(self.client.patch("/api/admin/settings/", {"student_discount_percent": 25}, format="json").status_code, 200)
+        self.assertEqual(self.client.patch("/api/admin/settings/", {"student_discount_percent": 150}, format="json").status_code, 400)

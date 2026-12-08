@@ -24,6 +24,7 @@ const CARDS = [
   ['Website and membership', [
     { name: 'default_language', label: 'Default language', type: 'select', options: ['English', 'Khmer'] },
     { name: 'membership_fee', label: 'Yearly fee (USD)', type: 'number', step: '0.01' },
+    { name: 'student_discount_percent', label: 'Student discount (%)', type: 'number', min: 0, max: 100, step: '1' },
   ]],
   ['Visitor countries', [
     { name: 'show_visitors', label: 'Show flags in the website footer', type: 'boolean', labels: ['Show', 'Hide'], wide: true },

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, query } from '../api/client.js';
 import useLoad from '../api/useLoad.js';
-import { Chips, DeleteButton, ErrorBox, formatDate, Pager, Panel, Pill, SearchBox, Table } from '../components/ui.jsx';
+import { Chips, DeleteButton, ErrorBox, formatDate, money, Pager, Panel, Pill, SearchBox, Table } from '../components/ui.jsx';
 import { useApp } from '../context.js';
 
 const STATUSES = ['New', 'Interview', 'Approved', 'Rejected'];
@@ -56,9 +56,9 @@ export default function Applications() {
       <div className="split">
         <div className="card list">
           <Table rows={data?.results} loading={loading} selected={open?.id} columns={[
-            ['Name', (a) => <strong>{a.full_name}</strong>],
+            ['Name', (a) => <><strong>{a.full_name}</strong>{a.applicant_type === 'Student' && <> <span className="pill blue">Student</span></>}</>],
             ['Phone', (a) => <span className="nowrap">{a.phone}</span>],
-            ['Interest', (a) => a.interest || '—'],
+            ['Fee', (a) => <span className="nowrap">{a.fee == null ? '—' : money(a.fee)}</span>],
             ['Applied', (a) => <span className="nowrap">{formatDate(a.created_at)}</span>],
             ['Status', (a) => <Pill value={a.status} />],
             ['', (a) => <button type="button" className="btn small" onClick={() => setOpen(a)}>Review</button>],
@@ -72,7 +72,9 @@ export default function Applications() {
               <dt>Phone</dt><dd>{open.phone}</dd>
               <dt>Email</dt><dd><a href={`mailto:${open.email}`}>{open.email}</a></dd>
               <dt>Date of birth</dt><dd>{formatDate(open.dob)}</dd>
-              <dt>Occupation</dt><dd>{open.occupation || '—'}</dd>
+              <dt>Applicant is</dt><dd>{open.applicant_type || '—'}</dd>
+              <dt>{open.applicant_type === 'Student' ? 'School or university' : 'Company or organisation'}</dt><dd>{open.organisation || '—'}</dd>
+              <dt>Yearly fee</dt><dd>{open.fee == null ? '—' : <>{money(open.fee)}{open.applicant_type === 'Student' && <span className="hint"> (student discount)</span>}</>}</dd>
               <dt>Area of interest</dt><dd>{open.interest || '—'}</dd>
               <dt>Why</dt><dd className="pre">{open.reason || '—'}</dd>
               <dt>Applied</dt><dd>{formatDate(open.created_at)}</dd>

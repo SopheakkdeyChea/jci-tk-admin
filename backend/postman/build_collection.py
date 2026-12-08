@@ -97,7 +97,7 @@ folders = {
     ],
     "Settings": [
         request("Get", "GET", A + "settings/"),
-        request("Update", "PATCH", A + "settings/", {"membership_fee": "40", "stat_members": 80}),
+        request("Update", "PATCH", A + "settings/", {"membership_fee": "40", "student_discount_percent": 50, "stat_members": 80}),
     ],
     "Public website forms": [
         request("Event registration", "POST", "/api/event-registrations/", {
@@ -105,7 +105,7 @@ folders = {
             "email": "person@example.com", "company_or_school": "", "you_are": "Guest", "notes_or_special": "", **consent}, auth=False),
         request("Membership application", "POST", "/api/membership-applications/", {
             "full_name": "Name", "name_in_khmer": "", "date_of_birth": "2000-01-01", "phone_number": "012 000 000",
-            "email": "person@example.com", "occupation_company": "", "area_that_interests": "Community Impact", "why_do_you": "", **consent}, auth=False),
+            "email": "person@example.com", "you_are": "Student", "school_or_company": "University name", "area_that_interests": "Community Impact", "why_do_you": "", **consent}, auth=False),
         request("Sponsor enquiry", "POST", "/api/sponsor-enquiries/", {
             "company_or_organisation": "Company", "contact_person": "Name", "position": "", "phone_number": "012 000 000",
             "email": "person@example.com", "type_of_support": "Main Sponsor", "message": "", **consent}, auth=False),

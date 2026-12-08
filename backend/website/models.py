@@ -1,4 +1,5 @@
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator
 from django.db import models
 from django.utils import timezone
 
@@ -275,6 +276,7 @@ class SiteSettings(models.Model):
     stat_partners = models.PositiveIntegerField(default=10)
     default_language = models.CharField(max_length=10, choices=[("English", "English"), ("Khmer", "Khmer")], default="English")
     membership_fee = models.DecimalField(max_digits=8, decimal_places=2, default=40)
+    student_discount_percent = models.PositiveSmallIntegerField(default=50, validators=[MaxValueValidator(100)], help_text="Taken off the yearly fee when the applicant is a student")
     show_visitors = models.BooleanField(default=False, help_text="Show the flags of the countries that visited, in the website footer")
 
     class Meta:

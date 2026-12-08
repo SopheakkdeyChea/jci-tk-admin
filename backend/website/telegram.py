@@ -76,7 +76,7 @@ def alert_registration(registration):
 def alert_application(application):
     send_alert(_message(
         "🆕 New Membership Application",
-        [("Applicant", application.full_name)],
+        [("Applicant", application.full_name), ("Type", application.applicant_type), ("Yearly fee", f"${application.fee}" if application.fee is not None else "")],
         application.created_at, f"/applications?open={application.id}", "Review application",
     ))
 

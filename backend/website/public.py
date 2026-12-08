@@ -18,7 +18,8 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from membership.models import MembershipApplication
+from membership.fees import fee_for, fee_info
+from membership.models import APPLICANT_TYPES, STUDENT, MembershipApplication
 
 from . import models, telegram
 from .images import resized
@@ -61,7 +62,9 @@ class MembershipForm(ConsentSerializer):
     date_of_birth = serializers.DateField()
     phone_number = text(40, required=True)
     email = serializers.EmailField()
-    occupation_company = text(160)
+    you_are = serializers.ChoiceField(choices=APPLICANT_TYPES, required=False, default="Other")
+    school_or_company = text(160)
+    occupation_company = text(160)  # older name of the same field, still accepted
     area_that_interests = text(80)
     why_do_you = text(3000)
 
@@ -69,6 +72,12 @@ class MembershipForm(ConsentSerializer):
         if value >= timezone.localdate():
             raise serializers.ValidationError("Check the date of birth.")
         return value
+
+    def validate(self, data):
+        data["organisation"] = (data.get("school_or_company") or data.get("occupation_company") or "").strip()
+        if data["you_are"] == STUDENT and not data["organisation"]:
+            raise serializers.ValidationError({"school_or_company": "Enter your school or university."})
+        return data
 
 
 class SponsorForm(ConsentSerializer):
@@ -122,7 +131,10 @@ class ApplyForMembership(PublicForm):
     def save(self, data):
         application = MembershipApplication.objects.create(
             full_name=data["full_name"], name_kh=data["name_in_khmer"], dob=data["date_of_birth"],
-            phone=data["phone_number"], email=data["email"], occupation=data["occupation_company"],
+            phone=data["phone_number"], email=data["email"],
+            applicant_type=data["you_are"], organisation=data["organisation"],
+            occupation=", ".join(part for part in (data["you_are"], data["organisation"]) if part),
+            fee=fee_for(data["you_are"]),  # worked out now, so a later change in Settings does not change this application
             interest=data["area_that_interests"], reason=data["why_do_you"],
         )
         telegram.alert_application(application)
@@ -182,6 +194,7 @@ def public_banners(request):
 def public_settings():
     data = dict(SiteSettingsSerializer(models.SiteSettings.load()).data)
     data.pop("membership_fee", None)
+    data["membership"] = fee_info()  # the price shown on the join form
     return data
 
 

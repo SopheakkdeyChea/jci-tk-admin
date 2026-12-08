@@ -1009,7 +1009,7 @@
             "url": "{{base_url}}/api/admin/settings/",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"membership_fee\": \"40\",\n  \"stat_members\": 80\n}"
+              "raw": "{\n  \"membership_fee\": \"40\",\n  \"student_discount_percent\": 50,\n  \"stat_members\": 80\n}"
             }
           }
         }
@@ -1054,7 +1054,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"full_name\": \"Name\",\n  \"name_in_khmer\": \"\",\n  \"date_of_birth\": \"2000-01-01\",\n  \"phone_number\": \"012 000 000\",\n  \"email\": \"person@example.com\",\n  \"occupation_company\": \"\",\n  \"area_that_interests\": \"Community Impact\",\n  \"why_do_you\": \"\",\n  \"consent\": \"on\"\n}"
+              "raw": "{\n  \"full_name\": \"Name\",\n  \"name_in_khmer\": \"\",\n  \"date_of_birth\": \"2000-01-01\",\n  \"phone_number\": \"012 000 000\",\n  \"email\": \"person@example.com\",\n  \"you_are\": \"Student\",\n  \"school_or_company\": \"University name\",\n  \"area_that_interests\": \"Community Impact\",\n  \"why_do_you\": \"\",\n  \"consent\": \"on\"\n}"
             }
           }
         },

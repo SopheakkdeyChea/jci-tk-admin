@@ -26,6 +26,11 @@ class Member(models.Model):
         return self.name
 
 
+# The "You are" choices on the membership form. Only a student gets the student discount.
+APPLICANT_TYPES = ["Student", "Company staff", "Government officer", "Business owner", "Freelancer", "Other"]
+STUDENT = "Student"
+
+
 class ApplicationStatus(models.TextChoices):
     NEW = "New"
     INTERVIEW = "Interview"
@@ -40,6 +45,9 @@ class MembershipApplication(models.Model):
     phone = models.CharField(max_length=40)
     email = models.EmailField()
     occupation = models.CharField(max_length=160, blank=True)
+    applicant_type = models.CharField(max_length=30, blank=True, help_text="Student, Company staff and so on")
+    organisation = models.CharField(max_length=160, blank=True, help_text="School, university or company")
+    fee = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True, help_text="Yearly fee in USD, worked out when the form was sent")
     interest = models.CharField(max_length=80, blank=True)
     reason = models.TextField(blank=True)
     status = models.CharField(max_length=10, choices=ApplicationStatus.choices, default=ApplicationStatus.NEW)

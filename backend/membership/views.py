@@ -34,7 +34,7 @@ class ApplicationViewSet(AdminViewSet):
     serializer_class = ApplicationSerializer
     permission_classes = [AreaPermission]
     area = "members"
-    search_fields = ("full_name", "name_kh", "phone", "email", "occupation")
+    search_fields = ("full_name", "name_kh", "phone", "email", "occupation", "organisation")
     http_method_names = ["get", "post", "delete", "head", "options"]
 
     def create(self, request, *args, **kwargs):

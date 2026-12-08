@@ -47,7 +47,7 @@ export default function Field({ field, value, current, error, onChange }) {
   } else {
     control = (
       <input {...common} type={type} value={value ?? ''} placeholder={field.placeholder}
-        step={type === 'number' ? (field.step || '1') : undefined} min={type === 'number' ? (field.min ?? '0') : undefined}
+        step={type === 'number' ? (field.step || '1') : undefined} min={type === 'number' ? (field.min ?? '0') : undefined} max={type === 'number' ? field.max : undefined}
         onChange={(e) => onChange(e.target.value)} />
     );
   }
