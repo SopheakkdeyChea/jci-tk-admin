@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.db import IntegrityError, transaction
 from django.db.models import Case, Count, IntegerField, Max, Q, Sum, Value, When
 from django.shortcuts import get_object_or_404
@@ -270,3 +272,35 @@ class DashboardView(APIView):
             if empty:
                 data["todos"].append({"text": "Add members for " + ", ".join(map(str, empty)), "link": f"/board?year={empty[0]}"})
         return Response(data)
+
+
+class VisitorsView(APIView):
+    """Visits per country for the last 7, 30, 90 or 365 days, plus the same length of time before it."""
+
+    permission_classes = [IsAdministrator]
+    PERIODS = (7, 30, 90, 365)
+
+    def get(self, request):
+        try:
+            days = int(request.query_params.get("days", 30))
+        except ValueError:
+            days = 30
+        days = days if days in self.PERIODS else 30
+        today = timezone.localdate()
+        start = today - timedelta(days=days - 1)
+        before = start - timedelta(days=days)
+        rows = models.VisitDay.objects.filter(date__gte=start, date__lte=today)
+
+        by_country = rows.values("country").annotate(total=Sum("count")).order_by("-total", "country")
+        total = sum(r["total"] for r in by_country)
+        countries = [{"code": r["country"], "count": r["total"], "share": round(r["total"] * 100 / total, 1) if total else 0} for r in by_country]
+
+        per_day = {r["date"]: r["total"] for r in rows.values("date").annotate(total=Sum("count"))}
+        daily = [{"date": (start + timedelta(days=i)).isoformat(), "count": per_day.get(start + timedelta(days=i), 0)} for i in range(days)]
+
+        previous = models.VisitDay.objects.filter(date__gte=before, date__lt=start).aggregate(t=Sum("count"))["t"] or 0
+        known = [c for c in countries if c["code"] != models.VisitDay.UNKNOWN]
+        return Response({
+            "days": days, "total": total, "previous_total": previous,
+            "country_count": len(known), "countries": countries, "daily": daily,
+        })

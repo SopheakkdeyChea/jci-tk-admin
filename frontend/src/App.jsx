@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { api, hasSession, logout, setOnExpired } from './api/client.js';
 import Layout from './components/Layout.jsx';
@@ -21,11 +21,12 @@ import SetPassword from './pages/SetPassword.jsx';
 import Settings from './pages/Settings.jsx';
 import Sponsors from './pages/Sponsors.jsx';
 import Users from './pages/Users.jsx';
+const Visitors = lazy(() => import('./pages/Visitors.jsx')); // loads the flag images' stylesheet only when opened
 
 const PAGES = {
   '/': Dashboard, '/president-message': President, '/board': Board, '/banners': Banners, '/about': About, '/events': Events, '/registrations': Registrations,
   '/projects': Projects, '/news': News, '/sponsors': Sponsors, '/members': Members, '/applications': Applications,
-  '/payments': Payments, '/users': Users, '/settings': Settings,
+  '/payments': Payments, '/visitors': Visitors, '/users': Users, '/settings': Settings,
 };
 
 export default function App() {
@@ -80,7 +81,7 @@ export default function App() {
         <Routes>
           {items.map(({ path }) => {
             const Page = PAGES[path];
-            return <Route key={path} path={path} element={<Page key={location.search} />} />;
+            return <Route key={path} path={path} element={<Suspense fallback={<div className="empty">Loading…</div>}><Page key={location.search} /></Suspense>} />;
           })}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

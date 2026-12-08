@@ -475,3 +475,42 @@ class ProfileTests(Base):
             self.assertEqual(self.client.patch("/api/auth/me/", {"photo": ""}, format="multipart").status_code, 200)
             editor.refresh_from_db()
             self.assertFalse(editor.photo)
+
+
+class VisitorTests(Base):
+    def visit(self, country, **headers):
+        return self.client.post("/api/public/visit/", {"country": country}, format="json", **headers)
+
+    def test_visits_are_counted_per_country_and_day(self):
+        for code in ("kh", "KH", "TH", "nonsense", "XX", ""):
+            self.assertEqual(self.visit(code).status_code, 204)
+        rows = {r.country: r.count for r in models.VisitDay.objects.all()}
+        self.assertEqual(rows, {"KH": 2, "TH": 1, "ZZ": 3})
+
+    def test_key_is_required_when_configured(self):
+        with self.settings(VISIT_INGEST_KEY="s3cret"):
+            self.assertEqual(self.visit("KH").status_code, 403)
+            self.assertEqual(self.visit("KH", HTTP_X_VISIT_KEY="wrong").status_code, 403)
+            self.assertEqual(self.visit("KH", HTTP_X_VISIT_KEY="s3cret").status_code, 204)
+        self.assertEqual(models.VisitDay.objects.get().count, 1)
+
+    def test_admin_sees_totals_shares_and_trend(self):
+        today = timezone.localdate()
+        make = lambda ago, code, n: models.VisitDay.objects.create(date=today - timedelta(days=ago), country=code, count=n)
+        make(0, "KH", 6); make(3, "KH", 2); make(2, "TH", 2); make(1, "ZZ", 1)
+        make(20, "KH", 50)   # outside 7 days, inside 30
+        make(10, "US", 5)    # previous 7-day window
+        self.client.force_authenticate(self.admin)
+        week = self.client.get("/api/admin/visitors/?days=7").json()
+        self.assertEqual((week["total"], week["previous_total"], week["country_count"]), (11, 5, 2))  # ZZ is not a country
+        self.assertEqual([(c["code"], c["count"]) for c in week["countries"]], [("KH", 8), ("TH", 2), ("ZZ", 1)])
+        self.assertEqual(week["countries"][0]["share"], 72.7)
+        self.assertEqual(len(week["daily"]), 7)
+        self.assertEqual(week["daily"][-1]["count"], 6)
+        self.assertEqual(self.client.get("/api/admin/visitors/?days=30").json()["total"], 66)
+        self.assertEqual(self.client.get("/api/admin/visitors/?days=abc").json()["days"], 30)
+
+    def test_only_administrators_can_see_visitors(self):
+        self.assertEqual(self.client.get("/api/admin/visitors/").status_code, 401)
+        self.client.force_authenticate(self.user("Editor"))
+        self.assertEqual(self.client.get("/api/admin/visitors/").status_code, 403)

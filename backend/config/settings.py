@@ -132,6 +132,9 @@ STORAGES = {
 }
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# Shared secret the website's server sends with each visit (see DEPLOY.md). Empty = open but rate-limited.
+VISIT_INGEST_KEY = env("VISIT_INGEST_KEY")
+
 CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:5174")
 CORS_EXPOSE_HEADERS = ["Content-Disposition"]
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS", "")  # for /django-admin/ on your real domain
@@ -148,7 +151,7 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_PAGINATION_CLASS": "config.pagination.PageNumberPagination",
     "PAGE_SIZE": 10,
-    "DEFAULT_THROTTLE_RATES": {"login": "10/min", "public_forms": "30/hour"},
+    "DEFAULT_THROTTLE_RATES": {"login": "10/min", "public_forms": "30/hour", "visits": "120/hour"},
 }
 if not DEBUG:
     REST_FRAMEWORK["DEFAULT_RENDERER_CLASSES"] = ["rest_framework.renderers.JSONRenderer"]

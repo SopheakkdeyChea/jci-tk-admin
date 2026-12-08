@@ -333,3 +333,20 @@ class AboutMilestone(Timestamped):
 
     def __str__(self):
         return f"{self.label}: {self.text}"
+
+
+class VisitDay(models.Model):
+    """How many visits came from one country on one day. No IP addresses or other personal data are kept."""
+
+    UNKNOWN = "ZZ"
+
+    date = models.DateField(db_index=True)
+    country = models.CharField(max_length=2, help_text="Two-letter country code, or ZZ when unknown")
+    count = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["-date", "country"]
+        constraints = [models.UniqueConstraint(fields=["date", "country"], name="one_row_per_country_per_day")]
+
+    def __str__(self):
+        return f"{self.date} {self.country}: {self.count}"

@@ -50,6 +50,7 @@ Environment variables:
     PUBLIC_SITE_URL=<public Cloudflare address>
     TELEGRAM_BOT_TOKEN=<new token>
     TELEGRAM_CHAT_ID=<group id>
+    VISIT_INGEST_KEY=<a long random text; the website sends the same text with each visit, so nobody can fake the visitor numbers>
 
 Render gives the API an address like `https://jci-api.onrender.com`. Check `/api/public/content/` opens there.
 

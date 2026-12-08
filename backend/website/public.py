@@ -2,10 +2,16 @@
 Endpoints for the public website: no login.
 The three POST endpoints accept exactly the field names the public React forms send.
 """
+import hmac
+import re
+
+from django.conf import settings
 from django.db import transaction
+from django.db.models import F
 from django.db.models import Count, Q
 from django.utils import timezone
 from rest_framework import serializers
+from rest_framework import status
 from rest_framework.generics import ListAPIView
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -258,3 +264,30 @@ class PublicPresidentMessage(Public, APIView):
 class PublicSettings(Public, APIView):
     def get(self, request):
         return Response(public_settings())
+
+
+class RecordVisit(Public, APIView):
+    """One call per visit. The website's own server adds the country (Cloudflare knows it) and sends only that.
+
+    When VISIT_INGEST_KEY is set the caller must send it in X-Visit-Key, so nobody can fill the numbers with
+    made-up countries. Without a key the endpoint still works but is rate-limited per address.
+    """
+
+    throttle_scope = "visits"
+
+    def get_throttles(self):
+        return [] if settings.VISIT_INGEST_KEY else [ScopedRateThrottle()]
+
+    def post(self, request):
+        key = settings.VISIT_INGEST_KEY
+        if key and not hmac.compare_digest(request.headers.get("X-Visit-Key", ""), key):
+            return Response(status=status.HTTP_403_FORBIDDEN)
+        code = str(request.data.get("country", "")).strip().upper()
+        if not re.fullmatch(r"[A-Z]{2}", code) or code in ("XX", "T1"):  # XX = no data, T1 = Tor
+            code = models.VisitDay.UNKNOWN
+        day = timezone.localdate()
+        with transaction.atomic():
+            row, created = models.VisitDay.objects.get_or_create(date=day, country=code, defaults={"count": 1})
+            if not created:
+                models.VisitDay.objects.filter(pk=row.pk).update(count=F("count") + 1)
+        return Response(status=status.HTTP_204_NO_CONTENT)

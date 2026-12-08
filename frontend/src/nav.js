@@ -13,6 +13,7 @@ export const NAV = [
   { path: '/members', icon: 'members', label: 'Members', area: 'members', subtitle: 'The member directory' },
   { path: '/applications', icon: 'applications', label: 'Applications', area: 'members', badge: 'applications', subtitle: 'Membership applications from the website' },
   { path: '/payments', icon: 'payments', label: 'Payments', area: 'payments', subtitle: 'A record of fees received... No online payment is taken here.' },
+  { path: '/visitors', icon: 'globe', label: 'Visitors', area: 'admin', subtitle: 'Which countries visit the website' },
   { path: '/users', icon: 'users', label: 'Users & roles', area: 'admin', subtitle: 'Who can sign in and what they can manage' },
   { path: '/settings', icon: 'settings', label: 'Settings', area: 'admin', subtitle: 'Details used across the website' },
 ];

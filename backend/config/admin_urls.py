@@ -26,5 +26,6 @@ urlpatterns = [
     path("president-message/", website.PresidentMessageView.as_view()),
     path("about/", website.AboutPageView.as_view()),
     path("settings/", website.SettingsView.as_view()),
+    path("visitors/", website.VisitorsView.as_view()),
     path("role-permissions/", accounts.RolePermissionView.as_view()),
 ] + router.urls
