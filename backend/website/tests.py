@@ -834,3 +834,37 @@ class ContactMessageTests(Base):
         self.assertEqual(self.client.get("/api/admin/contact-messages/").status_code, 403)
         self.client.force_authenticate(self.user("Editor"))
         self.assertEqual(self.client.get("/api/admin/contact-messages/").status_code, 200)
+
+
+class YoutubeLinkTests(Base):
+    GOOD = ["https://www.youtube.com/watch?v=dQw4w9WgXcQ", "https://youtu.be/dQw4w9WgXcQ", "https://www.youtube.com/shorts/abc123", ""]
+    BAD = ["https://vimeo.com/123", "https://evil.example/watch?v=1", "https://youtube.com.evil.example/watch?v=1", "javascript:alert(1)"]
+
+    def test_only_youtube_links_are_accepted_on_each_page(self):
+        self.client.force_authenticate(self.admin)
+        make = {
+            "events": {"title": "E", "date": "2030-01-01", "status": "Draft", "capacity": 5},
+            "projects": {"title": "P", "area": "Community Impact", "status": "Planned"},
+            "news": {"title": "N", "date": "2026-12-06", "status": "Draft"},
+        }
+        for path, body in make.items():
+            for url in self.GOOD:
+                self.assertEqual(self.client.post(f"/api/admin/{path}/", {**body, "video_url": url}).status_code, 201, (path, url))
+            for url in self.BAD:
+                self.assertEqual(self.client.post(f"/api/admin/{path}/", {**body, "video_url": url}).status_code, 400, (path, url))
+        for url in self.GOOD:
+            self.assertEqual(self.client.patch("/api/admin/about/", {"video_url": url}, format="json").status_code, 200, url)
+        for url in self.BAD:
+            self.assertEqual(self.client.patch("/api/admin/about/", {"video_url": url}, format="json").status_code, 400, url)
+
+    def test_video_is_in_the_public_content(self):
+        url = self.GOOD[0]
+        self.event(video_url=url)
+        models.News.objects.create(title="N", date="2026-12-06", status="Published", video_url=url)
+        models.Project.objects.create(title="P", video_url=url)
+        about = models.AboutPage.load(); about.video_url = url; about.save()
+        data = self.client.get("/api/public/content/").json()
+        self.assertEqual(data["events"][0]["video_url"], url)
+        self.assertEqual(data["news"][0]["video_url"], url)
+        self.assertEqual(data["projects"][0]["video_url"], url)
+        self.assertEqual(data["about"]["video_url"], url)

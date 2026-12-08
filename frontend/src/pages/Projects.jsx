@@ -19,6 +19,7 @@ export default function Projects() {
     { name: 'body', label: 'Full description (English)', type: 'textarea' },
     { name: 'body_kh', label: 'Full description (Khmer)', type: 'textarea', lang: 'km' },
     { name: 'sample', label: 'Sample label', type: 'boolean', labels: ['Yes', 'No'] },
+    { name: 'video_url', label: 'YouTube video link (shown on the page)', type: 'url', wide: true, placeholder: 'https://www.youtube.com/watch?v=…' },
     { name: 'link', label: 'Link', type: 'url', wide: true, placeholder: 'https://' },
     { name: 'image', label: 'Photo', type: 'image' },
   ];

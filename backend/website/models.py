@@ -1,3 +1,5 @@
+import re
+
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator
 from django.db import models
@@ -13,6 +15,18 @@ def check_image_size(file):
 
 def image_field(folder):
     return models.ImageField(upload_to=folder, blank=True, validators=[check_image_size])
+
+
+YOUTUBE_ADDRESS = re.compile(r"^https?://((www|m|music)\.)?(youtube\.com|youtube-nocookie\.com)/(watch\?|embed/|shorts/|live/)\S+$|^https?://youtu\.be/\S+$")
+
+
+def check_youtube(value):
+    if value and not YOUTUBE_ADDRESS.match(value):
+        raise ValidationError("Paste a YouTube link, for example https://www.youtube.com/watch?v=...")
+
+
+def youtube_field():
+    return models.URLField(blank=True, max_length=300, validators=[check_youtube], help_text="A YouTube link. The video is shown on the page")
 
 
 class Timestamped(models.Model):
@@ -101,6 +115,7 @@ class Event(Timestamped):
     capacity = models.PositiveIntegerField(default=30)
     link = models.URLField(blank=True, max_length=500, help_text="News report, shown on past events")
     map_url = models.URLField(blank=True, max_length=500, help_text="Google Maps link. When empty, the website searches for the venue name")
+    video_url = youtube_field()
     image = image_field("events/")
     sample = models.BooleanField(default=False, help_text="Shows a Sample label on the website")
     status = models.CharField(max_length=10, choices=PublishStatus.choices, default=PublishStatus.DRAFT)
@@ -174,6 +189,7 @@ class Project(Timestamped):
     body = models.TextField(blank=True)
     body_kh = models.TextField(blank=True)
     link = models.URLField(blank=True, max_length=500)
+    video_url = youtube_field()
     image = image_field("projects/")
 
     class Meta:
@@ -191,6 +207,7 @@ class News(Timestamped):
     source = models.CharField(max_length=120, blank=True)
     source_kh = models.CharField(max_length=200, blank=True)
     link = models.URLField(blank=True, max_length=500)
+    video_url = youtube_field()
     image = image_field("news/")
     status = models.CharField(max_length=10, choices=PublishStatus.choices, default=PublishStatus.DRAFT)
 
@@ -367,6 +384,7 @@ class AboutPage(models.Model):
     item4_title_kh = models.CharField(max_length=160, blank=True)
     item4_text = models.CharField(max_length=300, blank=True)
     item4_text_kh = models.CharField(max_length=600, blank=True)
+    video_url = youtube_field()
 
     class Meta:
         verbose_name_plural = "about page"

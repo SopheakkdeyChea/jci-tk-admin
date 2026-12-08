@@ -191,7 +191,7 @@ def public_events(request=None):
     return [
         {"id": e.id, "title": e.title, "title_kh": e.title_kh, "date": e.date.isoformat(),
          "time": e.time.strftime("%H:%M") if e.time else None, "venue": e.venue, "venue_kh": e.venue_kh, "category": e.category,
-         "description": e.description, "description_kh": e.description_kh, "link": e.link, "map_url": e.map_url, "sample": e.sample, "full": e.taken >= e.capacity,
+         "description": e.description, "description_kh": e.description_kh, "link": e.link, "map_url": e.map_url, "video_url": e.video_url, "sample": e.sample, "full": e.taken >= e.capacity,
          "spots_left": max(e.capacity - e.taken, 0),
          "photos": [{"thumb": resized(absolute(p.image), 600), "url": resized(absolute(p.image), 1600)} for p in e.photos.all()],
          "image": absolute(e.image) if e.image else None}

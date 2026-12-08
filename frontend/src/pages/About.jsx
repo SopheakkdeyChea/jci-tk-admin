@@ -19,6 +19,7 @@ const OFFER_FIELDS = [1, 2, 3, 4].flatMap((n) => [
 const CARDS = [
   ['Top of the page', [
     ...pair('intro', 'Introduction', { type: 'textarea', rows: 3 }),
+    { name: 'video_url', label: 'YouTube video link (shown on the page)', type: 'url', wide: true, placeholder: 'https://www.youtube.com/watch?v=…' },
     { name: 'team_photo', label: 'Team photo (wide, about 1600 × 900 px, up to 5 MB)', type: 'image', removable: true, wide: true },
   ]],
   ['Vision and mission', [

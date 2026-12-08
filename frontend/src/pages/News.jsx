@@ -12,6 +12,7 @@ const FIELDS = [
   { name: 'body_kh', label: 'Article (Khmer)', type: 'textarea', rows: 6, lang: 'km' },
   { name: 'source', label: 'Source name (English)' },
   { name: 'source_kh', label: 'Source name (Khmer)', lang: 'km' },
+  { name: 'video_url', label: 'YouTube video link (shown on the page)', type: 'url', wide: true, placeholder: 'https://www.youtube.com/watch?v=…' },
   { name: 'link', label: 'Source link', type: 'url', placeholder: 'https://' },
   { name: 'image', label: 'Photo', type: 'image' },
 ];

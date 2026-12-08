@@ -19,6 +19,7 @@ const FIELDS = [
   { name: 'status', label: 'Status', type: 'select', options: ['Draft', 'Published'] },
   { name: 'sample', label: 'Sample label', type: 'boolean', labels: ['Yes', 'No'] },
   { name: 'map_url', label: 'Map link (Google Maps; leave empty to search the venue name)', type: 'url', wide: true, placeholder: 'https://maps.app.goo.gl/…' },
+  { name: 'video_url', label: 'YouTube video link (shown on the page)', type: 'url', wide: true, placeholder: 'https://www.youtube.com/watch?v=…' },
   { name: 'link', label: 'News link (shown on past events)', type: 'url', wide: true, placeholder: 'https://' },
   { name: 'image', label: 'Event photo', type: 'image', removable: true },
 ];
