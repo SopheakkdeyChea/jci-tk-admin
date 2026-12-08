@@ -274,7 +274,7 @@ class Sponsor(Timestamped):
 
 
 class MemberStory(Timestamped):
-    """A short quote from a member, shown on the Join page."""
+    """A short quote from a member, shown on the home page."""
     name = models.CharField(max_length=120)
     name_kh = models.CharField(max_length=120, blank=True)
     detail = models.CharField(max_length=120, blank=True, help_text="For example: Member since 2024 · Business")
