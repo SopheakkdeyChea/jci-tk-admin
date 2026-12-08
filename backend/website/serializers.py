@@ -94,7 +94,7 @@ class SponsorSerializer(serializers.ModelSerializer):
 class SponsorEnquirySerializer(serializers.ModelSerializer):
     class Meta:
         model = models.SponsorEnquiry
-        fields = ["id", "company", "contact_person", "position", "phone", "email", "support_type", "message", "status", "created_at"]
+        fields = ["id", "company", "contact_person", "position", "phone", "email", "support_type", "message", "logo", "status", "created_at"]
 
 
 class SiteSettingsSerializer(serializers.ModelSerializer):

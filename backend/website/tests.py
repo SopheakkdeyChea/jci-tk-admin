@@ -2,6 +2,7 @@ from datetime import timedelta
 from unittest import mock
 
 from django.core import mail
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.cache import cache
 from django.test import override_settings
 from django.utils import timezone
@@ -10,6 +11,28 @@ from rest_framework.test import APITestCase
 from accounts.models import User
 from membership.models import Member, MembershipApplication, Payment
 from website import models
+
+
+def picture(kind="PNG"):
+    import io
+    from PIL import Image
+    buffer = io.BytesIO()
+    Image.new("RGB", (4, 4), "white").save(buffer, kind)
+    return buffer.getvalue()
+
+
+def sponsor_body(**extra):
+    """What the public sponsor form sends: text fields and a logo picture."""
+    body = {"company_or_organisation": "Acme", "contact_person": "B", "position": "", "phone_number": "012", "email": "b@x.com",
+            "type_of_support": "Main Sponsor", "message": "", "consent": "on",
+            "logo": SimpleUploadedFile("logo.png", picture(), content_type="image/png"), **extra}
+    return {key: value for key, value in body.items() if value is not None}
+
+
+def media():
+    """Saves uploaded pictures in a throw-away folder."""
+    import tempfile
+    return override_settings(MEDIA_ROOT=tempfile.mkdtemp())
 
 
 class Base(APITestCase):
@@ -124,14 +147,27 @@ class PublicFormTests(Base):
         self.assertEqual(self.client.post(f"/api/admin/applications/{application.id}/reject/").status_code, 400)
 
     def test_sponsor_enquiry_then_convert(self):
-        body = {"company_or_organisation": "Acme", "contact_person": "B", "position": "", "phone_number": "012",
-                "email": "b@x.com", "type_of_support": "Main Sponsor", "message": "", "consent": "on"}
-        self.assertEqual(self.client.post("/api/sponsor-enquiries/", body, format="json").status_code, 201)
-        self.client.force_authenticate(self.admin)
-        enquiry = models.SponsorEnquiry.objects.get()
-        response = self.client.post(f"/api/admin/sponsor-enquiries/{enquiry.id}/convert/")
-        self.assertEqual((response.data["tier"], response.data["shown"]), ("Main Sponsor", False))
+        with media():
+            self.assertEqual(self.client.post("/api/sponsor-enquiries/", sponsor_body(), format="multipart").status_code, 201)
+            self.client.force_authenticate(self.admin)
+            enquiry = models.SponsorEnquiry.objects.get()
+            self.assertTrue(enquiry.logo)
+            response = self.client.post(f"/api/admin/sponsor-enquiries/{enquiry.id}/convert/")
+            self.assertEqual((response.data["tier"], response.data["shown"]), ("Main Sponsor", False))
+            self.assertTrue(response.data["logo"])  # the logo from the form is already on the sponsor
+            self.assertEqual(models.Sponsor.objects.get().logo.name, enquiry.logo.name)
         self.assertEqual(self.client.get("/api/public/sponsors/").data, [])
+
+    def test_sponsor_enquiry_needs_a_real_logo(self):
+        with media():
+            self.assertEqual(self.client.post("/api/sponsor-enquiries/", sponsor_body(logo=None), format="multipart").status_code, 400)
+            fake = SimpleUploadedFile("logo.png", b"not a picture", content_type="image/png")
+            self.assertEqual(self.client.post("/api/sponsor-enquiries/", sponsor_body(logo=fake), format="multipart").status_code, 400)
+            gif = SimpleUploadedFile("logo.gif", picture("GIF"), content_type="image/gif")
+            self.assertEqual(self.client.post("/api/sponsor-enquiries/", sponsor_body(logo=gif), format="multipart").status_code, 400)
+            jpg = SimpleUploadedFile("logo.jpg", picture("JPEG"), content_type="image/jpeg")
+            self.assertEqual(self.client.post("/api/sponsor-enquiries/", sponsor_body(logo=jpg), format="multipart").status_code, 201)
+        self.assertEqual(models.SponsorEnquiry.objects.count(), 1)
 
 
 class PublicContentTests(Base):
@@ -161,7 +197,7 @@ class TelegramAlertTests(Base):
     FORMS = [
         ("/api/event-registrations/", lambda e: {"event_id": e.id, "full_name": "Dara <b>Sok</b>", "phone_number": "012 111", "email": "d@x.com", "consent": "on"}),
         ("/api/membership-applications/", lambda e: {"full_name": "Dara Sok", "date_of_birth": "2000-01-01", "phone_number": "012 111", "email": "d@x.com", "consent": "on"}),
-        ("/api/sponsor-enquiries/", lambda e: {"company_or_organisation": "Acme", "contact_person": "Dara", "phone_number": "012 111", "email": "d@x.com", "consent": "on"}),
+        ("/api/sponsor-enquiries/", lambda e: sponsor_body(company_or_organisation="Acme", contact_person="Dara", phone_number="012 111", email="d@x.com")),
     ]
 
     def run_forms(self, **settings_override):
@@ -172,11 +208,11 @@ class TelegramAlertTests(Base):
             def start(self): self.target(*self.args)
 
         event = self.event()
-        with override_settings(**settings_override), mock.patch("website.telegram.threading.Thread", Now), \
+        with media(), override_settings(**settings_override), mock.patch("website.telegram.threading.Thread", Now), \
                 mock.patch("website.telegram._post", side_effect=sent.append):
             for path, body in self.FORMS:
                 with self.captureOnCommitCallbacks(execute=True):
-                    self.assertEqual(self.client.post(path, body(event), format="json").status_code, 201)
+                    self.assertEqual(self.client.post(path, body(event), format="multipart" if "sponsor" in path else "json").status_code, 201)
         return sent
 
     def test_alert_for_each_form_without_personal_details(self):

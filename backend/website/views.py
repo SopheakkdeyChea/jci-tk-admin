@@ -202,12 +202,15 @@ class SponsorEnquiryViewSet(AdminViewSet):
     @action(detail=True, methods=["post"])
     @transaction.atomic
     def convert(self, request, pk=None):
-        """Approve the enquiry and add a hidden sponsor, ready for its logo."""
+        """Approve the enquiry and add a hidden sponsor with the logo that came with it."""
         enquiry = models.SponsorEnquiry.objects.select_for_update().get(pk=self.get_object().pk)
         tier = enquiry.support_type if enquiry.support_type in models.SponsorTier.values else models.SponsorTier.IN_KIND
         sponsor = models.Sponsor.objects.filter(name__iexact=enquiry.company).first()
         if not sponsor:
-            sponsor = models.Sponsor.objects.create(name=enquiry.company, tier=tier, shown=False)
+            sponsor = models.Sponsor.objects.create(name=enquiry.company, tier=tier, shown=False, logo=enquiry.logo)
+        elif not sponsor.logo and enquiry.logo:
+            sponsor.logo = enquiry.logo
+            sponsor.save(update_fields=["logo", "updated_at"])
         enquiry.status = models.EnquiryStatus.APPROVED
         enquiry.save(update_fields=["status", "updated_at"])
         return Response(serializers.SponsorSerializer(sponsor, context={"request": request}).data)

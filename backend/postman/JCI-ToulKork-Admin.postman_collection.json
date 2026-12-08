@@ -1059,22 +1059,63 @@
           }
         },
         {
-          "name": "Sponsor enquiry",
+          "name": "Sponsor enquiry (form-data, logo is a file)",
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [],
             "url": "{{base_url}}/api/sponsor-enquiries/",
             "auth": {
               "type": "noauth"
             },
             "body": {
-              "mode": "raw",
-              "raw": "{\n  \"company_or_organisation\": \"Company\",\n  \"contact_person\": \"Name\",\n  \"position\": \"\",\n  \"phone_number\": \"012 000 000\",\n  \"email\": \"person@example.com\",\n  \"type_of_support\": \"Main Sponsor\",\n  \"message\": \"\",\n  \"consent\": \"on\"\n}"
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "company_or_organisation",
+                  "type": "text",
+                  "value": "Company"
+                },
+                {
+                  "key": "contact_person",
+                  "type": "text",
+                  "value": "Name"
+                },
+                {
+                  "key": "position",
+                  "type": "text",
+                  "value": ""
+                },
+                {
+                  "key": "phone_number",
+                  "type": "text",
+                  "value": "012 000 000"
+                },
+                {
+                  "key": "email",
+                  "type": "text",
+                  "value": "person@example.com"
+                },
+                {
+                  "key": "type_of_support",
+                  "type": "text",
+                  "value": "Main Sponsor"
+                },
+                {
+                  "key": "message",
+                  "type": "text",
+                  "value": ""
+                },
+                {
+                  "key": "consent",
+                  "type": "text",
+                  "value": "on"
+                },
+                {
+                  "key": "logo",
+                  "type": "file",
+                  "src": []
+                }
+              ]
             }
           }
         }

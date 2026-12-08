@@ -252,6 +252,7 @@ class SponsorEnquiry(Timestamped):
     email = models.EmailField()
     support_type = models.CharField(max_length=60, blank=True)
     message = models.TextField(blank=True)
+    logo = image_field("sponsor-enquiries/")  # sent with the form; moves to the sponsor when the enquiry is approved
     status = models.CharField(max_length=10, choices=EnquiryStatus.choices, default=EnquiryStatus.NEW)
 
     class Meta:

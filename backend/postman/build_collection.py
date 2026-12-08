@@ -106,9 +106,9 @@ folders = {
         request("Membership application", "POST", "/api/membership-applications/", {
             "full_name": "Name", "name_in_khmer": "", "date_of_birth": "2000-01-01", "phone_number": "012 000 000",
             "email": "person@example.com", "you_are": "Student", "school_or_company": "University name", "area_that_interests": "Community Impact", "why_do_you": "", **consent}, auth=False),
-        request("Sponsor enquiry", "POST", "/api/sponsor-enquiries/", {
+        request("Sponsor enquiry (form-data, logo is a file)", "POST", "/api/sponsor-enquiries/", form={
             "company_or_organisation": "Company", "contact_person": "Name", "position": "", "phone_number": "012 000 000",
-            "email": "person@example.com", "type_of_support": "Main Sponsor", "message": "", **consent}, auth=False),
+            "email": "person@example.com", "type_of_support": "Main Sponsor", "message": "", "consent": "on", "logo": None}, auth=False),
     ],
     "Public website content": [
         request(name, "GET", f"/api/public/{path}/", auth=False)

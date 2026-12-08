@@ -88,6 +88,15 @@ class SponsorForm(ConsentSerializer):
     email = serializers.EmailField()
     type_of_support = text(60)
     message = text(3000)
+    logo = serializers.ImageField(
+        required=True, validators=[models.check_image_size],
+        error_messages={"required": "Please add your logo.", "invalid_image": "The logo must be a PNG, JPG or WebP picture."},
+    )
+
+    def validate_logo(self, file):
+        if (getattr(file.image, "format", "") or "").upper() not in ("PNG", "JPEG", "WEBP"):
+            raise serializers.ValidationError("The logo must be a PNG, JPG or WebP picture.")
+        return file
 
 
 class PublicForm(Public, APIView):
@@ -147,6 +156,7 @@ class SponsorEnquiryCreate(PublicForm):
         enquiry = models.SponsorEnquiry.objects.create(
             company=data["company_or_organisation"], contact_person=data["contact_person"], position=data["position"],
             phone=data["phone_number"], email=data["email"], support_type=data["type_of_support"], message=data["message"],
+            logo=data["logo"],
         )
         telegram.alert_enquiry(enquiry)
 

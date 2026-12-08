@@ -59,6 +59,7 @@ function Enquiries({ onConverted, onChanged }) {
               <dt>Phone</dt><dd>{open.phone}</dd>
               <dt>Email</dt><dd><a href={`mailto:${open.email}`}>{open.email}</a></dd>
               <dt>Type of support</dt><dd>{open.support_type || '—'}</dd>
+              <dt>Logo</dt><dd>{open.logo ? <a href={open.logo} target="_blank" rel="noreferrer"><img className="enq-logo" src={open.logo} alt={`${open.company} logo`} /></a> : '—'}</dd>
               <dt>Message</dt><dd className="pre">{open.message || '—'}</dd>
               <dt>Received</dt><dd>{formatDate(open.created_at)}</dd>
               <dt>Status</dt><dd><Pill value={open.status} /></dd>
@@ -68,7 +69,7 @@ function Enquiries({ onConverted, onChanged }) {
               <button type="button" className="btn primary" onClick={() => run(async () => {
                 const sponsor = await post('convert');
                 refreshBadges();
-                notify('Added as a hidden sponsor. Add the logo, then set it to Shown.');
+                notify(sponsor.logo ? 'Added as a hidden sponsor with their logo. Check it, then set it to Shown.' : 'Added as a hidden sponsor. Add the logo, then set it to Shown.');
                 onConverted(sponsor);
               })}>Add as sponsor</button>
               <button type="button" className="btn danger" onClick={() => run(async () => { await post('decline'); changed('Declined.'); })}>Decline</button>
