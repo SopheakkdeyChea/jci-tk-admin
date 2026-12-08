@@ -56,7 +56,8 @@ class RegistrationSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = models.Registration
-        fields = ["id", "event", "event_title", "full_name", "phone", "email", "organisation", "attendee_type", "notes", "status", "created_at"]
+        fields = ["id", "code", "event", "event_title", "full_name", "phone", "email", "organisation", "attendee_type", "notes", "status", "created_at"]
+        read_only_fields = ["code"]
 
 
 class ProjectSerializer(serializers.ModelSerializer):

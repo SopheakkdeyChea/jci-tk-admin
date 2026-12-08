@@ -37,7 +37,7 @@ export default function Registrations() {
   }
 
   const columns = [
-    ['Name', (r) => <><strong>{r.full_name}</strong>{r.notes && <div className="muted small-text">{r.notes}</div>}</>],
+    ['Name', (r) => <><strong>{r.full_name}</strong><div className="muted small-text">{r.code}</div>{r.notes && <div className="muted small-text">{r.notes}</div>}</>],
     ...(event ? [] : [['Event', (r) => r.event_title]]),
     ['Contact', (r) => <><div className="nowrap">{r.phone}</div><div className="muted small-text">{r.email}</div></>],
     ['Company / school', (r) => r.organisation || '—'],
@@ -60,7 +60,7 @@ export default function Registrations() {
             <option value="">All events</option>
             {(events.data?.results || []).map((e) => <option key={e.id} value={e.id}>{e.title} · {formatDate(e.date)}</option>)}
           </select>
-          <SearchBox label="Search name, email or phone" onSearch={(v) => { setSearch(v); setPage(1); }} />
+          <SearchBox label="Search name, email, phone or reference" onSearch={(v) => { setSearch(v); setPage(1); }} />
         </div>
         <button type="button" className="btn"
           onClick={() => api.download(`/api/admin/registrations/export/${query(filters)}`, 'registrations.csv').catch((e) => notify(e.message, true))}>

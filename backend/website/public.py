@@ -114,8 +114,8 @@ class PublicForm(Public, APIView):
     def post(self, request):
         form = self.form(data=request.data)
         form.is_valid(raise_exception=True)
-        self.save(form.validated_data)
-        return Response({"detail": "Received. Thank you."}, status=201)
+        extra = self.save(form.validated_data) or {}
+        return Response({"detail": "Received. Thank you.", **extra}, status=201)
 
 
 class RegisterForEvent(PublicForm):
@@ -139,6 +139,7 @@ class RegisterForEvent(PublicForm):
             organisation=data["company_or_school"], attendee_type=data["you_are"], notes=data["notes_or_special"],
         )
         telegram.alert_registration(registration)
+        return {"reference": registration.code}  # for the ticket shown after registering
 
 
 class ApplyForMembership(PublicForm):

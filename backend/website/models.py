@@ -1,4 +1,5 @@
 import re
+import secrets
 
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator
@@ -153,8 +154,20 @@ class RegistrationStatus(models.TextChoices):
     CANCELLED = "Cancelled"
 
 
+CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no 0, O, 1, I or L: easy to read out at the door
+
+
+def make_registration_code():
+    """A reference such as JCI-7KQ9X2MA, not in use by another registration."""
+    while True:
+        code = "JCI-" + "".join(secrets.choice(CODE_LETTERS) for _ in range(8))
+        if not Registration.objects.filter(code=code).exists():
+            return code
+
+
 class Registration(Timestamped):
     event = models.ForeignKey(Event, on_delete=models.PROTECT, related_name="registrations")
+    code = models.CharField(max_length=16, unique=True, default=make_registration_code, editable=False)
     full_name = models.CharField(max_length=120)
     phone = models.CharField(max_length=40)
     email = models.EmailField()

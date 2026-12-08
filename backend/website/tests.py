@@ -868,3 +868,30 @@ class YoutubeLinkTests(Base):
         self.assertEqual(data["news"][0]["video_url"], url)
         self.assertEqual(data["projects"][0]["video_url"], url)
         self.assertEqual(data["about"]["video_url"], url)
+
+
+class RegistrationReferenceTests(Base):
+    def register(self, event, **extra):
+        body = {"event_id": event.id, "full_name": "Dara", "phone_number": "012", "email": "d@x.com", "consent": "on", **extra}
+        return self.client.post("/api/event-registrations/", body, format="json")
+
+    def test_new_registration_gets_a_reference_and_a_repeat_does_not_reveal_it(self):
+        event = self.event(capacity=5)
+        first = self.register(event)
+        reference = first.json()["reference"]
+        self.assertRegex(reference, r"^JCI-[A-HJKMNP-Z2-9]{8}$")
+        self.assertEqual(event.registrations.get().code, reference)
+        again = self.register(event)  # same email: nothing new, and the first person's code is not given out
+        self.assertEqual(again.status_code, 201)
+        self.assertNotIn("reference", again.json())
+        other = self.register(event, email="e@x.com").json()["reference"]
+        self.assertNotEqual(other, reference)
+
+    def test_staff_see_and_search_the_reference(self):
+        event = self.event(capacity=5)
+        reference = self.register(event).json()["reference"]
+        self.client.force_authenticate(self.admin)
+        rows = self.client.get(f"/api/admin/registrations/?search={reference.lower()}").json()["results"]
+        self.assertEqual([r["code"] for r in rows], [reference])
+        row = rows[0]
+        self.assertEqual(self.client.patch(f"/api/admin/registrations/{row['id']}/", {"code": "JCI-HACKED00"}, format="json").json()["code"], reference)

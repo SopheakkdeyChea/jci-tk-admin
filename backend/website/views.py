@@ -127,7 +127,7 @@ class RegistrationViewSet(AdminViewSet):
     serializer_class = serializers.RegistrationSerializer
     permission_classes = [AreaPermission]
     area = "events"
-    search_fields = ("full_name", "email", "phone", "organisation", "event__title")
+    search_fields = ("full_name", "email", "phone", "organisation", "event__title", "code")
     filter_params = {"event": "event_id"}
 
     @action(detail=False)
@@ -135,8 +135,8 @@ class RegistrationViewSet(AdminViewSet):
         rows = self.filter_queryset(self.get_queryset())
         return csv_response(
             "registrations.csv",
-            ["Event", "Date", "Name", "Phone", "Email", "Company / school", "Type", "Status", "Notes"],
-            ([r.event.title, r.event.date, r.full_name, r.phone, r.email, r.organisation, r.attendee_type, r.status, r.notes] for r in rows),
+            ["Reference", "Event", "Date", "Name", "Phone", "Email", "Company / school", "Type", "Status", "Notes"],
+            ([r.code, r.event.title, r.event.date, r.full_name, r.phone, r.email, r.organisation, r.attendee_type, r.status, r.notes] for r in rows),
         )
 
 
