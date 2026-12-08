@@ -103,6 +103,12 @@ class SponsorSerializer(serializers.ModelSerializer):
         fields = ["id", "name", "tier", "logo", "shown"]
 
 
+class MemberStorySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = models.MemberStory
+        fields = ["id", "name", "name_kh", "detail", "detail_kh", "quote", "quote_kh", "photo", "shown"]
+
+
 class SponsorEnquirySerializer(serializers.ModelSerializer):
     class Meta:
         model = models.SponsorEnquiry

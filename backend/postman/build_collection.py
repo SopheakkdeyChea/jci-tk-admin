@@ -66,6 +66,8 @@ folders = {
     ],
     "Projects": crud(A + "projects/", "project_id", {"title": "New project", "area": "Community Impact", "status": "Planned"}),
     "News": crud(A + "news/", "news_id", {"title": "Headline", "date": "2026-12-06", "status": "Draft"}),
+    "Member stories": crud(A + "member-stories/", "member_story_id", {"name": "Member name", "detail": "Member since 2024 · Business", "quote": "A short quote.", "shown": True})
+    + [request("Upload photo", "PATCH", A + "member-stories/{{member_story_id}}/", form={"photo": None})],
     "Sponsors": crud(A + "sponsors/", "sponsor_id", {"name": "Company", "tier": "In-Kind Sponsor", "shown": False}),
     "Sponsor enquiries": [
         request("List", "GET", A + "sponsor-enquiries/"),

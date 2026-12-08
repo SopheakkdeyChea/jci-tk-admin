@@ -189,6 +189,15 @@ class SponsorViewSet(AdminViewSet):
     search_fields = ("name",)
 
 
+class MemberStoryViewSet(AdminViewSet):
+    queryset = models.MemberStory.objects.all()
+    serializer_class = serializers.MemberStorySerializer
+    permission_classes = [AreaPermission]
+    area = "content"
+    status_field = None
+    search_fields = ("name", "quote")
+
+
 class SponsorEnquiryViewSet(AdminViewSet):
     queryset = models.SponsorEnquiry.objects.all()
     serializer_class = serializers.SponsorEnquirySerializer

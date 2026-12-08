@@ -20,12 +20,13 @@ import Registrations from './pages/Registrations.jsx';
 import SetPassword from './pages/SetPassword.jsx';
 import Settings from './pages/Settings.jsx';
 import Sponsors from './pages/Sponsors.jsx';
+import MemberStories from './pages/MemberStories.jsx';
 import Users from './pages/Users.jsx';
 const Visitors = lazy(() => import('./pages/Visitors.jsx')); // loads the flag images' stylesheet only when opened
 
 const PAGES = {
   '/': Dashboard, '/president-message': President, '/board': Board, '/banners': Banners, '/about': About, '/events': Events, '/registrations': Registrations,
-  '/projects': Projects, '/news': News, '/sponsors': Sponsors, '/members': Members, '/applications': Applications,
+  '/projects': Projects, '/news': News, '/sponsors': Sponsors, '/stories': MemberStories, '/members': Members, '/applications': Applications,
   '/payments': Payments, '/visitors': Visitors, '/users': Users, '/settings': Settings,
 };
 

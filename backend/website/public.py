@@ -24,7 +24,7 @@ from membership.models import APPLICANT_TYPES, STUDENT, MembershipApplication
 from . import models, telegram, visitstats
 from .images import resized
 from .serializers import (BoardMemberSerializer, NewsSerializer, PresidentMessageSerializer, ProjectSerializer,
-                          SiteSettingsSerializer, SponsorSerializer, AboutPageSerializer, AboutMilestoneSerializer)
+                          SiteSettingsSerializer, SponsorSerializer, MemberStorySerializer, AboutPageSerializer, AboutMilestoneSerializer)
 
 
 class Public:
@@ -250,13 +250,14 @@ class PublicContent(Public, APIView):
             "board": BoardMemberSerializer(models.BoardMember.objects.select_related("year"), many=True, context=context).data,
             "president_messages": PresidentMessageSerializer(messages, many=True).data,
             "sponsors": SponsorSerializer(models.Sponsor.objects.filter(shown=True), many=True, context=context).data,
+            "stories": MemberStorySerializer(models.MemberStory.objects.filter(shown=True), many=True, context=context).data,
             "settings": public_settings(),
             "about": public_about(request),
             "visitors": public_visitors(),
         }
         # smaller, lighter copies of the pictures: the website shows them small, so full-size files only slow it down
         for key, field, width in (("events", "image", 900), ("projects", "image", 900), ("news", "image", 900),
-                                  ("board", "photo", 480), ("sponsors", "logo", 440)):
+                                  ("board", "photo", 480), ("sponsors", "logo", 440), ("stories", "photo", 240)):
             for row in data[key]:
                 row[field] = resized(row.get(field), width)
         response = Response(data)

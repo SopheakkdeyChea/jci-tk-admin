@@ -750,3 +750,31 @@ class StudentDiscountTests(Base):
         self.client.force_authenticate(self.admin)
         self.assertEqual(self.client.patch("/api/admin/settings/", {"student_discount_percent": 25}, format="json").status_code, 200)
         self.assertEqual(self.client.patch("/api/admin/settings/", {"student_discount_percent": 150}, format="json").status_code, 400)
+
+
+class MemberStoryTests(Base):
+    def story(self, **extra):
+        return {"name": "Member", "quote": "It changed how I speak in public.", "shown": True, **extra}
+
+    def test_admin_manages_stories_and_only_shown_ones_are_public(self):
+        self.assertEqual(self.client.post("/api/admin/member-stories/", self.story()).status_code, 401)
+        self.client.force_authenticate(self.admin)
+        made = self.client.post("/api/admin/member-stories/", self.story(detail="Member since 2024", quote_kh="ខ្មែរ"))
+        self.assertEqual(made.status_code, 201)
+        self.assertEqual(self.client.post("/api/admin/member-stories/", self.story(name="Hidden", shown=False)).status_code, 201)
+        self.assertEqual(self.client.get("/api/admin/member-stories/").json()["count"], 2)
+        self.client.force_authenticate(None)
+        stories = self.client.get("/api/public/content/").json()["stories"]
+        self.assertEqual([s["name"] for s in stories], ["Member"])
+        self.assertEqual(stories[0]["quote_kh"], "ខ្មែរ")
+
+    def test_the_quote_is_required_and_has_a_limit(self):
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(self.client.post("/api/admin/member-stories/", self.story(quote="")).status_code, 400)
+        self.assertEqual(self.client.post("/api/admin/member-stories/", self.story(quote="x" * 401)).status_code, 400)
+
+    def test_content_editors_only(self):
+        self.client.force_authenticate(self.user("Treasurer"))  # no access to website content
+        self.assertEqual(self.client.get("/api/admin/member-stories/").status_code, 403)
+        self.client.force_authenticate(self.user("Editor"))
+        self.assertEqual(self.client.get("/api/admin/member-stories/").status_code, 200)

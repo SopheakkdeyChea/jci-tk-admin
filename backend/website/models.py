@@ -254,6 +254,22 @@ class Sponsor(Timestamped):
         ordering = ["id"]
 
 
+class MemberStory(Timestamped):
+    """A short quote from a member, shown on the Join page."""
+    name = models.CharField(max_length=120)
+    name_kh = models.CharField(max_length=120, blank=True)
+    detail = models.CharField(max_length=120, blank=True, help_text="For example: Member since 2024 · Business")
+    detail_kh = models.CharField(max_length=120, blank=True)
+    quote = models.TextField(max_length=400)
+    quote_kh = models.TextField(max_length=400, blank=True)
+    photo = image_field("stories/")
+    shown = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["id"]
+        verbose_name_plural = "member stories"
+
+
 class EnquiryStatus(models.TextChoices):
     NEW = "New"
     CONTACTED = "Contacted"
