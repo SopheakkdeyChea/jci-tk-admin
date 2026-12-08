@@ -71,11 +71,13 @@ export function Table({ columns, rows, loading, selected }) {
 export function Pager({ page, count, size, onChange }) {
   const pages = Math.max(1, Math.ceil((count || 0) / size));
   if (pages <= 1) return null;
+  // the buttons are under the list: after a click, start again at the top of the page
+  const go = (n) => { onChange(n); window.scrollTo(0, 0); };
   return (
     <nav className="pager" aria-label="Pages">
-      <button type="button" className="btn" disabled={page <= 1} onClick={() => onChange(page - 1)}>‹ Previous</button>
+      <button type="button" className="btn" disabled={page <= 1} onClick={() => go(page - 1)}>‹ Previous</button>
       <span>Page {page} of {pages}</span>
-      <button type="button" className="btn" disabled={page >= pages} onClick={() => onChange(page + 1)}>Next ›</button>
+      <button type="button" className="btn" disabled={page >= pages} onClick={() => go(page + 1)}>Next ›</button>
     </nav>
   );
 }
