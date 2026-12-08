@@ -13,6 +13,8 @@ const FIELDS = [
   { name: 'venue', label: 'Venue (English)', wide: true },
   { name: 'venue_kh', label: 'Venue (Khmer)', wide: true, lang: 'km' },
   { name: 'category', label: 'Category', type: 'select', options: CATEGORIES },
+  { name: 'description', label: 'What the event is about (English)', type: 'textarea', rows: 4, wide: true },
+  { name: 'description_kh', label: 'What the event is about (Khmer)', type: 'textarea', rows: 4, wide: true, lang: 'km' },
   { name: 'capacity', label: 'Seats', type: 'number', required: true },
   { name: 'status', label: 'Status', type: 'select', options: ['Draft', 'Published'] },
   { name: 'sample', label: 'Sample label', type: 'boolean', labels: ['Yes', 'No'] },

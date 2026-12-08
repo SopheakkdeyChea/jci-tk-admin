@@ -35,7 +35,7 @@ class EventSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = models.Event
-        fields = ["id", "title", "title_kh", "date", "time", "venue", "venue_kh", "category", "capacity", "status", "registered", "link", "map_url", "image", "sample"]
+        fields = ["id", "title", "title_kh", "date", "time", "venue", "venue_kh", "category", "description", "description_kh", "capacity", "status", "registered", "link", "map_url", "image", "sample"]
         extra_kwargs = {"image": {"allow_null": True}}
 
 

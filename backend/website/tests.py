@@ -778,3 +778,14 @@ class MemberStoryTests(Base):
         self.assertEqual(self.client.get("/api/admin/member-stories/").status_code, 403)
         self.client.force_authenticate(self.user("Editor"))
         self.assertEqual(self.client.get("/api/admin/member-stories/").status_code, 200)
+
+
+class EventDescriptionTests(Base):
+    def test_description_is_saved_and_public(self):
+        self.client.force_authenticate(self.admin)
+        made = self.client.post("/api/admin/events/", {"title": "Forum", "date": "2027-05-01", "capacity": 10, "status": "Published",
+                                                       "description": "A day of talks.", "description_kh": "ខ្មែរ"})
+        self.assertEqual(made.status_code, 201, made.content)
+        self.client.force_authenticate(None)
+        shown = next(e for e in self.client.get("/api/public/content/").json()["events"] if e["title"] == "Forum")
+        self.assertEqual((shown["description"], shown["description_kh"]), ("A day of talks.", "ខ្មែរ"))

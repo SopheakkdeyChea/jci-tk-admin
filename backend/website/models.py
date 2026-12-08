@@ -96,6 +96,8 @@ class Event(Timestamped):
     venue = models.CharField(max_length=200, blank=True)
     venue_kh = models.CharField(max_length=300, blank=True)
     category = models.CharField(max_length=20, choices=Category.choices, default=Category.TRAINING)
+    description = models.TextField(blank=True, max_length=2000, help_text="What the event is about, shown on the Events and Register pages")
+    description_kh = models.TextField(blank=True, max_length=3000)
     capacity = models.PositiveIntegerField(default=30)
     link = models.URLField(blank=True, max_length=500, help_text="News report, shown on past events")
     map_url = models.URLField(blank=True, max_length=500, help_text="Google Maps link. When empty, the website searches for the venue name")
