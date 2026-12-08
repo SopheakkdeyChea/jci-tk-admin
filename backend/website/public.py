@@ -21,7 +21,7 @@ from rest_framework.views import APIView
 from membership.fees import fee_for, fee_info
 from membership.models import APPLICANT_TYPES, STUDENT, MembershipApplication
 
-from . import models, telegram
+from . import models, telegram, visitstats
 from .images import resized
 from .serializers import (BoardMemberSerializer, NewsSerializer, PresidentMessageSerializer, ProjectSerializer,
                           SiteSettingsSerializer, SponsorSerializer, AboutPageSerializer, AboutMilestoneSerializer)
@@ -300,23 +300,29 @@ class PublicSettings(Public, APIView):
         return Response(public_settings())
 
 
-class RecordVisit(Public, APIView):
-    """One call per visit. The website's own server adds the country (Cloudflare knows it) and sends only that.
-
-    When VISIT_INGEST_KEY is set the caller must send it in X-Visit-Key, so nobody can fill the numbers with
-    made-up countries. Without a key the endpoint still works but is rate-limited per address.
-    """
+class IngestKeyMixin:
+    """Visit counting is called by the website's own server. When VISIT_INGEST_KEY is set it must send it in
+    X-Visit-Key, so nobody can fill the numbers with made-up data. Without a key the endpoints still work but are
+    rate-limited per address."""
 
     throttle_scope = "visits"
 
     def get_throttles(self):
         return [] if settings.VISIT_INGEST_KEY else [ScopedRateThrottle()]
 
-    def post(self, request):
+    def key_ok(self, request):
         key = settings.VISIT_INGEST_KEY
-        if key and not hmac.compare_digest(request.headers.get("X-Visit-Key", ""), key):
+        return not key or hmac.compare_digest(request.headers.get("X-Visit-Key", ""), key)
+
+
+class RecordVisit(IngestKeyMixin, Public, APIView):
+    """One call per visit: the country (Cloudflare knows it) and, optionally, anonymous details about the visit."""
+
+    def post(self, request):
+        if not self.key_ok(request):
             return Response(status=status.HTTP_403_FORBIDDEN)
-        code = str(request.data.get("country", "")).strip().upper()
+        data = request.data if isinstance(request.data, dict) else {}
+        code = str(data.get("country", "")).strip().upper()
         if not re.fullmatch(r"[A-Z]{2}", code) or code in ("XX", "T1"):  # XX = no data, T1 = Tor
             code = models.VisitDay.UNKNOWN
         day = timezone.localdate()
@@ -324,4 +330,19 @@ class RecordVisit(Public, APIView):
             row, created = models.VisitDay.objects.get_or_create(date=day, country=code, defaults={"count": 1})
             if not created:
                 models.VisitDay.objects.filter(pk=row.pk).update(count=F("count") + 1)
+            visitstats.count_all(day, visitstats.visit_labels(data, code))
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class RecordVisitEvent(IngestKeyMixin, Public, APIView):
+    """A page viewed, a button clicked, or how long a visit lasted: {"type": "page" | "click" | "time", "value": ...}."""
+
+    def post(self, request):
+        if not self.key_ok(request):
+            return Response(status=status.HTTP_403_FORBIDDEN)
+        data = request.data if isinstance(request.data, dict) else {}
+        kind = data.get("type")
+        label = visitstats.event_label(kind, data.get("value")) if kind in visitstats.EVENT_TYPES else ""
+        if label:
+            visitstats.count_all(timezone.localdate(), [(kind, label)])
         return Response(status=status.HTTP_204_NO_CONTENT)

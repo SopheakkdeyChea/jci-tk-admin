@@ -354,3 +354,36 @@ class VisitDay(models.Model):
 
     def __str__(self):
         return f"{self.date} {self.country}: {self.count}"
+
+
+class VisitStat(models.Model):
+    """One counter per day, kind and label, for example (2026-12-08, device, phone) = 12. Anonymous: see visitstats.py."""
+
+    class Kind(models.TextChoices):
+        CITY = "city"
+        REGION = "region"
+        CONTINENT = "continent"
+        TIMEZONE = "timezone"
+        NETWORK = "network"
+        DEVICE = "device"
+        BROWSER = "browser"
+        SYSTEM = "system"
+        LANGUAGE = "language"
+        SCREEN = "screen"
+        SOURCE = "source"
+        VISITOR = "visitor"
+        PAGE = "page"
+        CLICK = "click"
+        TIME = "time"
+
+    date = models.DateField(db_index=True)
+    kind = models.CharField(max_length=12, choices=Kind.choices)
+    label = models.CharField(max_length=100)
+    count = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["-date", "kind", "label"]
+        constraints = [models.UniqueConstraint(fields=["date", "kind", "label"], name="one_row_per_stat_per_day")]
+
+    def __str__(self):
+        return f"{self.date} {self.kind} {self.label}: {self.count}"

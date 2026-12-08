@@ -562,6 +562,83 @@ class VisitorTests(Base):
         self.assertEqual(shown, {"count": 2, "countries": ["KH", "TH"]})  # unknown visits are not a country
 
 
+class VisitDetailTests(Base):
+    BODY = {"country": "KH", "city": "Phnom Penh", "region": "Phnom Penh", "continent": "AS", "timezone": "Asia/Phnom_Penh",
+            "network": "Cellcard", "device": "phone", "browser": "Chrome", "os": "Android", "language": "km-KH",
+            "screen": "0-399", "referrer": "https://l.facebook.com/l.php?u=x", "own_host": "site.test", "returning": False}
+
+    def visit(self, **extra):
+        return self.client.post("/api/public/visit/", {**self.BODY, **extra}, format="json")
+
+    def event(self, kind, value):
+        return self.client.post("/api/public/visit/event/", {"type": kind, "value": value}, format="json")
+
+    def stats(self):
+        self.client.force_authenticate(self.admin)
+        return self.client.get("/api/admin/visitors/?days=7").json()["details"]
+
+    def test_a_visit_adds_one_to_each_detail(self):
+        self.assertEqual(self.visit().status_code, 204)
+        self.visit(device="computer", browser="Brave", os="Plan9", returning=True, referrer="", language="en-US", city="")
+        d = self.stats()
+        label = lambda kind: {i["label"]: i["count"] for i in d[kind]["items"]}
+        self.assertEqual(label("city"), {"Phnom Penh, KH": 1})
+        self.assertEqual(label("continent"), {"AS": 2})
+        self.assertEqual(label("device"), {"phone": 1, "computer": 1})
+        self.assertEqual(label("browser"), {"Chrome": 1, "Other": 1})
+        self.assertEqual(label("system"), {"Android": 1, "Other": 1})
+        self.assertEqual(label("language"), {"km": 1, "en": 1})
+        self.assertEqual(label("source"), {"Facebook": 1, "Direct": 1})
+        self.assertEqual(label("visitor"), {"New": 1, "Returning": 1})
+        self.assertEqual(label("network"), {"Cellcard": 2})
+
+    def test_nonsense_is_dropped_not_stored(self):
+        self.visit(device="<script>", continent="ZZZ", timezone="a b; drop", screen="huge", language="x", city="A" * 500)
+        d = self.stats()
+        self.assertEqual(d["device"]["items"], [])
+        self.assertEqual(d["continent"]["items"], [])
+        self.assertEqual(d["timezone"]["items"], [])
+        self.assertEqual(d["screen"]["items"], [])
+        self.assertEqual(d["language"]["items"], [])
+        self.assertLessEqual(len(d["city"]["items"][0]["label"]), 70)
+
+    def test_own_site_and_search_engines_are_named(self):
+        for ref in ("https://site.test/news", "https://www.google.com.kh/", "https://t.me/x", "https://example.org/a"):
+            self.visit(referrer=ref)
+        items = {i["label"]: i["count"] for i in self.stats()["source"]["items"]}
+        self.assertEqual(items, {"Direct": 1, "Google": 1, "Telegram": 1, "example.org": 1})
+
+    def test_events_pages_clicks_and_time(self):
+        for kind, value in (("page", "/news?x=1#top"), ("page", "/news/"), ("page", "/join"), ("click", "become-member"),
+                            ("click", "Bad Name!"), ("time", 5), ("time", 95), ("time", 99999), ("nope", "x"), ("page", "http://evil")):
+            self.assertEqual(self.event(kind, value).status_code, 204)
+        d = self.stats()
+        self.assertEqual({i["label"]: i["count"] for i in d["page"]["items"]}, {"/news": 2, "/join": 1})
+        self.assertEqual([i["label"] for i in d["click"]["items"]], ["become-member"])
+        self.assertEqual([i["label"] for i in d["time"]["items"]], ["Under 10 seconds", "1 to 3 minutes"])  # in order, a day-long tab ignored
+
+    def test_events_need_the_key_too(self):
+        with self.settings(VISIT_INGEST_KEY="s3cret"):
+            self.assertEqual(self.event("page", "/").status_code, 403)
+            ok = self.client.post("/api/public/visit/event/", {"type": "page", "value": "/"}, format="json", HTTP_X_VISIT_KEY="s3cret")
+            self.assertEqual(ok.status_code, 204)
+
+    def test_a_flood_of_new_labels_stops_at_the_daily_cap(self):
+        from website import visitstats
+        with self.settings(VISIT_INGEST_KEY="k"):  # with a key there is no per-address limit to get in the way
+            send = lambda path: self.client.post("/api/public/visit/event/", {"type": "page", "value": path}, format="json", HTTP_X_VISIT_KEY="k")
+            for i in range(visitstats.DAILY_LABEL_CAP + 20):
+                send(f"/p{i}")
+            self.assertEqual(models.VisitStat.objects.filter(kind="page").count(), visitstats.DAILY_LABEL_CAP)
+            send("/p0")  # a label already there keeps counting
+        self.assertEqual(models.VisitStat.objects.get(kind="page", label="/p0").count, 2)
+
+    def test_old_style_visit_with_only_a_country_still_works(self):
+        self.assertEqual(self.client.post("/api/public/visit/", {"country": "TH"}, format="json").status_code, 204)
+        self.assertEqual(models.VisitDay.objects.get().count, 1)
+        self.assertEqual(models.VisitStat.objects.filter(kind="source").get().label, "Direct")
+
+
 class StudentDiscountTests(Base):
     def apply(self, **extra):
         body = {"full_name": "New Person", "name_in_khmer": "", "date_of_birth": "2000-01-01", "phone_number": "012", "email": "n@x.com",

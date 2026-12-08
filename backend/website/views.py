@@ -12,7 +12,7 @@ from accounts.permissions import AreaPermission, IsAdministrator
 from config.api import AdminViewSet, csv_response
 from membership.models import Member, MembershipApplication, Payment
 
-from . import models, serializers
+from . import models, serializers, visitstats
 
 
 class ContentViewSet(AdminViewSet):
@@ -306,4 +306,30 @@ class VisitorsView(APIView):
         return Response({
             "days": days, "total": total, "previous_total": previous,
             "country_count": len(known), "countries": countries, "daily": daily,
+            "details": self.details(start, today),
         })
+
+    TOP = 10
+
+    def details(self, start, end):
+        """Per kind, the labels with their counts (top 10; time on site and new/returning in full), most common first.
+        Shares are of that kind's own total, since pages, clicks and times are counted per event, not per visit."""
+        rows = (models.VisitStat.objects.filter(date__gte=start, date__lte=end)
+                .values("kind", "label").annotate(n=Sum("count")))
+        grouped = {}
+        for r in rows:
+            grouped.setdefault(r["kind"], []).append((r["label"], r["n"]))
+        order = {label: i for i, (_, label) in enumerate(visitstats.TIME_BUCKETS)}
+        result = {}
+        for kind in models.VisitStat.Kind.values:
+            items = grouped.get(kind, [])
+            total = sum(n for _, n in items)
+            if kind == "time":
+                items.sort(key=lambda x: order.get(x[0], 99))
+            else:
+                items.sort(key=lambda x: (-x[1], x[0]))
+                if kind != "visitor":
+                    items = items[:self.TOP]
+            result[kind] = {"total": total, "items": [
+                {"label": label, "count": n, "share": round(n * 100 / total, 1) if total else 0} for label, n in items]}
+        return result
