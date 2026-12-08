@@ -45,6 +45,88 @@ function DailyBars({ daily }) {
   );
 }
 
+const CONTINENTS = { AF: 'Africa', AN: 'Antarctica', AS: 'Asia', EU: 'Europe', NA: 'North America', OC: 'Oceania', SA: 'South America' };
+const languageNames = (() => { try { return new Intl.DisplayNames(['en'], { type: 'language' }); } catch { return null; } })();
+const SCREENS = { '0-399': 'Small phone (under 400 px)', '400-767': 'Phone (400 to 767 px)', '768-1199': 'Tablet or small laptop (768 to 1199 px)', '1200+': 'Desktop (1200 px and up)' };
+const CLICKS = {
+  'become-member': 'Become a member link', 'become-sponsor': 'Become a sponsor link', phone: 'Phone number', email: 'Email address',
+  facebook: 'Facebook link', instagram: 'Instagram link', youtube: 'YouTube link', tiktok: 'TikTok link', telegram: 'Telegram link',
+  'other-link': 'Other outside link', 'form-join': 'Membership form sent', 'form-sponsor': 'Sponsor form sent', 'form-register': 'Event registration sent',
+};
+const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** A place saved as "Phnom Penh, KH" shows its name and the country's flag. */
+function Place({ label }) {
+  const match = /^(.*), ([A-Z]{2})$/.exec(label);
+  return match ? <><Flag code={match[2]} /><span>{match[1]}</span></> : <span>{label}</span>;
+}
+
+// kind, title, what one count means, how to draw the label
+const CARDS = {
+  where: [
+    ['city', 'Cities', 'Visits', (l) => <Place label={l} />],
+    ['region', 'Regions', 'Visits', (l) => <Place label={l} />],
+    ['continent', 'Continents', 'Visits', (l) => CONTINENTS[l] || l],
+    ['timezone', 'Time zones', 'Visits', (l) => l.replace(/_/g, ' ')],
+    ['network', 'Internet providers', 'Visits', (l) => l],
+  ],
+  devices: [
+    ['device', 'Device type', 'Visits', (l) => capital(l)],
+    ['browser', 'Browsers', 'Visits', (l) => l],
+    ['system', 'Operating systems', 'Visits', (l) => l],
+    ['screen', 'Screen sizes', 'Visits', (l) => SCREENS[l] || l],
+    ['language', 'Browser language', 'Visits', (l) => languageNames?.of(l) || l],
+  ],
+  behaviour: [
+    ['visitor', 'New or returning', 'Visits', (l) => l],
+    ['source', 'Where visitors came from', 'Visits', (l) => l],
+    ['page', 'Pages viewed', 'Page views', (l) => (l === '/' ? 'Home (/)' : l)],
+    ['time', 'Time on the website', 'Visits measured', (l) => l],
+    ['click', 'Buttons and links clicked', 'Clicks', (l) => CLICKS[l] || l],
+  ],
+};
+const SECTIONS = [['where', 'Where from'], ['devices', 'Devices'], ['behaviour', 'What they do']];
+
+function RankCard({ title, unit, group, draw }) {
+  const items = group?.items || [];
+  const top = Math.max(1, ...items.map((i) => i.count));
+  return (
+    <div className="card rank-card">
+      <h2>{title}</h2>
+      {items.length === 0 ? <div className="empty">Nothing recorded yet.</div> : (
+        <ol className="rank">
+          {items.map((item) => (
+            <li key={item.label}>
+              <div className="rank-row">
+                <span className="rank-label">{draw(item.label)}</span>
+                <span className="rank-count">{number(item.count)} <small>{item.share}%</small></span>
+              </div>
+              <span className="meter"><i style={{ width: `${Math.max((item.count * 100) / top, 2)}%` }} /></span>
+            </li>
+          ))}
+        </ol>
+      )}
+      {items.length > 0 && <p className="hint">{unit}: {number(group.total)} in total</p>}
+    </div>
+  );
+}
+
+function Details({ details }) {
+  const [section, setSection] = useState('where');
+  return (
+    <>
+      <h2 className="subhead">Visitor details</h2>
+      <div className="toolbar"><Chips items={SECTIONS} value={section} onChange={setSection} label="Details" /></div>
+      <div className="detail-grid">
+        {CARDS[section].map(([kind, title, unit, draw]) => (
+          <RankCard key={kind} title={title} unit={unit} group={details?.[kind]} draw={draw} />
+        ))}
+      </div>
+      <p className="hint">These details are counted from the day this feature went live, so earlier visits only appear in the country list. Only totals are stored: no IP addresses, names or visitor IDs. Time on the website is measured until the visitor first leaves the page.</p>
+    </>
+  );
+}
+
 export default function Visitors() {
   const [days, setDays] = useState('30');
   const { data, error, loading } = useLoad(`/api/admin/visitors/?days=${days}`);
@@ -95,6 +177,8 @@ export default function Visitors() {
         )}
         <p className="hint">Each visit is counted once per browser session. Only the country and the date are stored, with no IP addresses.</p>
       </div>
+
+      <Details details={data.details} />
     </>
   );
 }

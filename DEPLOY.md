@@ -52,6 +52,8 @@ Environment variables:
     TELEGRAM_CHAT_ID=<group id>
     VISIT_INGEST_KEY=<a long random text; the website sends the same text with each visit, so nobody can fake the visitor numbers>
 
+Visitor details: besides the country, the admin Visitors page shows city, region, continent, time zone, internet provider, device, browser, system, screen size, language, new or returning, where visitors came from, pages viewed, time on the website and clicks. Only counters are stored (table `website_visitstat`): no IP address, name or visitor ID. They need migration `website 0015`, so deploy the API first, then the website.
+
 Visitor countries: the public website's Cloudflare Worker needs the same text as a secret. In Cloudflare, open the website Worker, then Settings, Variables and secrets, add a secret named `VISIT_INGEST_KEY` with the same value as on Render, and deploy. (The website's `wrangler.jsonc` has `keep_vars: true`, so later deploys from GitHub keep it. Without that line, every deploy deletes variables added in the dashboard. If the secret is ever missing, open `/visit?test=1` on the website to check.) Then switch "Show flags in the website footer" on under Settings in the admin.
 
 Render gives the API an address like `https://jci-api.onrender.com`. Check `/api/public/content/` opens there.
