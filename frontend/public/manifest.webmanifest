@@ -1,0 +1,21 @@
+{
+  "name": "JCI Toul Kork Admin",
+  "short_name": "JCI Admin",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0C1D3C",
+  "theme_color": "#0C1D3C",
+  "icons": [
+    {
+      "src": "/favicon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
