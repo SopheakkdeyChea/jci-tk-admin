@@ -23,7 +23,7 @@ function payload(fields, values) {
 }
 
 /** The side panel used to add or edit one record. */
-export default function RecordForm({ title, endpoint, fields, record, defaults, onDone, onClose }) {
+export default function RecordForm({ title, endpoint, fields, record, defaults, onDone, onClose, extra }) {
   const [values, setValues] = useState(() => {
     const start = {};
     fields.forEach((f) => {
@@ -80,6 +80,7 @@ export default function RecordForm({ title, endpoint, fields, record, defaults, 
           {record && <DeleteButton disabled={busy} onConfirm={() => run(() => api.delete(`${endpoint}${record.id}/`), 'Deleted.')} />}
         </div>
       </form>
+      {record && extra}
     </Panel>
   );
 }

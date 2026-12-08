@@ -8,7 +8,7 @@ import { Chips, ErrorBox, Pager, Table } from './ui.jsx';
 /** A list with filter chips, search, paging and an add/edit side panel. */
 export default function ResourcePage({
   endpoint, noun, columns, fields, defaults, statuses, size = 8, searchable, filters = {},
-  rowActions, toolbar, above, exportName, openRecord, canAdd = true, onChanged,
+  rowActions, toolbar, above, exportName, openRecord, canAdd = true, onChanged, recordExtra,
 }) {
   const { notify } = useApp();
   const [status, setStatus] = useState('');
@@ -81,7 +81,7 @@ export default function ResourcePage({
         </div>
         {editing && (
           <RecordForm key={record?.id || 'new'} title={`${record ? 'Edit' : 'Add'} ${noun}`} endpoint={endpoint} fields={fields}
-            record={record} defaults={defaults} onDone={changed} onClose={() => setEditing(null)} />
+            record={record} defaults={defaults} onDone={changed} onClose={() => setEditing(null)} extra={record && recordExtra?.(record)} />
         )}
       </div>
     </>

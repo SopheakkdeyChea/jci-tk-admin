@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import EventPhotos from '../components/EventPhotos.jsx';
 import ResourcePage from '../components/ResourcePage.jsx';
 import { formatDate, Pill } from '../components/ui.jsx';
 
@@ -15,6 +16,7 @@ const FIELDS = [
   { name: 'capacity', label: 'Seats', type: 'number', required: true },
   { name: 'status', label: 'Status', type: 'select', options: ['Draft', 'Published'] },
   { name: 'sample', label: 'Sample label', type: 'boolean', labels: ['Yes', 'No'] },
+  { name: 'map_url', label: 'Map link (Google Maps; leave empty to search the venue name)', type: 'url', wide: true, placeholder: 'https://maps.app.goo.gl/…' },
   { name: 'link', label: 'News link (shown on past events)', type: 'url', wide: true, placeholder: 'https://' },
   { name: 'image', label: 'Event photo', type: 'image', removable: true },
 ];
@@ -22,7 +24,7 @@ const FIELDS = [
 export default function Events() {
   return (
     <ResourcePage endpoint="/api/admin/events/" noun="event" statuses={['Published', 'Draft']} searchable="Search events"
-      fields={FIELDS} defaults={{ time: '08:30', category: 'Training', capacity: 30, status: 'Draft', sample: false }}
+      fields={FIELDS} recordExtra={(event) => <EventPhotos event={event} />} defaults={{ time: '08:30', category: 'Training', capacity: 30, status: 'Draft', sample: false }}
       columns={[
         ['Photo', (e) => (e.image ? <img className="thumb" src={e.image} alt="" /> : <span className="thumb blank" />)],
         ['Date', (e) => <span className="nowrap">{formatDate(e.date)}</span>],
