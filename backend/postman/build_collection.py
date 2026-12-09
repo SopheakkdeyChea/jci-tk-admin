@@ -125,6 +125,10 @@ folders = {
             "company_or_organisation": "Company", "contact_person": "Name", "position": "", "phone_number": "012 000 000",
             "email": "person@example.com", "type_of_support": "Main Sponsor", "message": "", "consent": "on", "logo": None}, auth=False),
     ],
+    "Health check": [
+        request("Server is up (does not touch the database)", "GET", "/api/health/", auth=False),
+        request("Server and database are up", "GET", "/api/health/?db=1", auth=False),
+    ],
     "Public website content": [
         request(name, "GET", f"/api/public/{path}/", auth=False)
         for name, path in [("Everything for the website", "content"), ("Events", "events"), ("Projects", "projects"), ("News", "news"), ("Sponsors", "sponsors"),

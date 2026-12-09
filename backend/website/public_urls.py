@@ -8,6 +8,7 @@ urlpatterns = [
     path("membership-applications/", public.ApplyForMembership.as_view()),
     path("contact-messages/", public.ContactMessageCreate.as_view()),
     path("sponsor-enquiries/", public.SponsorEnquiryCreate.as_view()),
+    path("health/", public.Health.as_view()),
     path("public/visit/", public.RecordVisit.as_view()),
     path("public/visit/event/", public.RecordVisitEvent.as_view()),
     # published content

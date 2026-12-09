@@ -1308,6 +1308,33 @@
       ]
     },
     {
+      "name": "Health check",
+      "item": [
+        {
+          "name": "Server is up (does not touch the database)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/health/",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Server and database are up",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/health/?db=1",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Public website content",
       "item": [
         {

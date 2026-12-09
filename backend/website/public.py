@@ -179,6 +179,25 @@ class ContactMessageCreate(PublicForm):
         telegram.alert_contact(message)
 
 
+class Health(Public, APIView):
+    """For an uptime monitor. Plain /api/health/ only wakes the web server and never touches the database, so pinging it
+    every few minutes does not keep Neon's database running (its free plan counts hours awake).
+    /api/health/?db=1 also checks that the database answers."""
+    throttle_classes = []
+
+    def get(self, request):
+        body = {"status": "ok"}
+        if request.query_params.get("db") == "1":
+            from django.db import connection
+            try:
+                with connection.cursor() as cursor:
+                    cursor.execute("SELECT 1")
+                body["database"] = "ok"
+            except Exception:
+                return Response({"status": "error", "database": "down"}, status=503, headers={"Cache-Control": "no-store"})
+        return Response(body, headers={"Cache-Control": "no-store"})
+
+
 class PublicList(Public, ListAPIView):
     pagination_class = None
 

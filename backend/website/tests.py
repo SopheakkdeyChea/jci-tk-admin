@@ -895,3 +895,15 @@ class RegistrationReferenceTests(Base):
         self.assertEqual([r["code"] for r in rows], [reference])
         row = rows[0]
         self.assertEqual(self.client.patch(f"/api/admin/registrations/{row['id']}/", {"code": "JCI-HACKED00"}, format="json").json()["code"], reference)
+
+
+class HealthTests(Base):
+    def test_health_needs_no_login_and_skips_the_database(self):
+        with self.assertNumQueries(0):
+            response = self.client.get("/api/health/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"status": "ok"})
+
+    def test_health_can_check_the_database(self):
+        response = self.client.get("/api/health/?db=1")
+        self.assertEqual(response.json(), {"status": "ok", "database": "ok"})
