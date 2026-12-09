@@ -54,12 +54,8 @@ export default function Registrations() {
     ['Contact', (r) => <><div className="nowrap">{r.phone}</div><div className="muted small-text" style={{ overflowWrap: 'anywhere' }}>{r.email}</div></>],
     ['Company / school', (r) => <>{r.organisation || '—'}{r.attendee_type && <div className="muted small-text">{r.attendee_type}</div>}</>],
     ['Status', (r) => <Pill value={r.status} />],
-    ['Payment', (r) => (r.amount == null ? <Pill value="Free" /> : (
-      <>
-        <Pill value={r.payment_status} />
-        <div className="muted small-text nowrap">{money(r.amount)}{r.paid_at ? ` · ${formatDate(r.paid_at)}` : ''}</div>
-      </>
-    ))],
+    ['Amount', (r) => (r.amount == null ? <span className="muted">—</span> : <span className="nowrap">{money(r.amount)}</span>)],
+    ['Payment', (r) => <Pill value={r.amount == null ? 'Free' : r.payment_status} />],
     ['Actions', (r) => (
       <div className="actions tight">
         {r.amount != null && (r.payment_status === 'Paid'
