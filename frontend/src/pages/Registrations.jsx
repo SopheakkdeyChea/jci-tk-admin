@@ -58,13 +58,13 @@ export default function Registrations() {
       <>
         <Pill value={r.payment_status} />
         <div className="muted small-text nowrap">{money(r.amount)}{r.paid_at ? ` · ${formatDate(r.paid_at)}` : ''}</div>
-        <button type="button" className="btn small" onClick={() => pay(r, r.payment_status !== 'Paid')}>
-          {r.payment_status === 'Paid' ? 'Undo' : 'Mark paid'}
-        </button>
       </>
     ))],
     ['Actions', (r) => (
       <div className="actions tight">
+        {r.amount != null && (r.payment_status === 'Paid'
+          ? <button type="button" className="btn small" onClick={() => pay(r, false)}>Mark unpaid</button>
+          : <button type="button" className="btn small primary" onClick={() => pay(r, true)}>Mark as paid</button>)}
         {NEXT[r.status].map(([text, value]) => (
           <button key={text} type="button" className="btn small" onClick={() => move(r, value)}>{text}</button>
         ))}
