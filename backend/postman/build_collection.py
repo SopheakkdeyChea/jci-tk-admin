@@ -64,6 +64,12 @@ folders = {
         request("Change status", "PATCH", A + "registrations/{{registration_id}}/", {"status": "Confirmed"}),
         request("Export CSV", "GET", A + "registrations/export/"),
     ],
+    "Registration payments": [
+        request("List paid", "GET", A + "registrations/?payment=Paid"),
+        request("List awaiting payment", "GET", A + "registrations/?payment=Awaiting payment"),
+        request("Mark paid (cash or bank transfer)", "POST", A + "registrations/{{registration_id}}/mark-paid/"),
+        request("Undo paid", "POST", A + "registrations/{{registration_id}}/mark-unpaid/"),
+    ],
     "Projects": crud(A + "projects/", "project_id", {"title": "New project", "area": "Community Impact", "status": "Planned"}),
     "News": crud(A + "news/", "news_id", {"title": "Headline", "date": "2026-12-06", "status": "Draft"}),
     "Member stories": crud(A + "member-stories/", "member_story_id", {"name": "Member name", "detail": "Member since 2024 · Business", "quote": "A short quote.", "shown": True})

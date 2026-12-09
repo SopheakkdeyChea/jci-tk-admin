@@ -134,9 +134,11 @@ class RegisterForEvent(PublicForm):
             return  # already registered: answer the same way and do not duplicate
         if event.seats_taken() >= event.capacity:
             raise serializers.ValidationError({"detail": "Sorry, this event is full."})
+        price = event.price  # copied now, so a later price change does not change this registration
         registration = models.Registration.objects.create(
             event=event, full_name=data["full_name"], phone=data["phone_number"], email=data["email"],
             organisation=data["company_or_school"], attendee_type=data["you_are"], notes=data["notes_or_special"],
+            amount=price, payment_status=models.PaymentStatus.AWAITING if price else models.PaymentStatus.FREE,
         )
         telegram.alert_registration(registration)
         return {"reference": registration.code}  # for the ticket shown after registering

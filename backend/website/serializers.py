@@ -35,7 +35,7 @@ class EventSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = models.Event
-        fields = ["id", "title", "title_kh", "date", "time", "venue", "venue_kh", "category", "description", "description_kh", "capacity", "status", "registered", "link", "map_url", "video_url", "image", "sample"]
+        fields = ["id", "title", "title_kh", "date", "time", "venue", "venue_kh", "category", "description", "description_kh", "capacity", "ticket_price", "status", "registered", "link", "map_url", "video_url", "image", "sample"]
         extra_kwargs = {"image": {"allow_null": True}}
 
 
@@ -56,8 +56,8 @@ class RegistrationSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = models.Registration
-        fields = ["id", "code", "event", "event_title", "full_name", "phone", "email", "organisation", "attendee_type", "notes", "status", "created_at"]
-        read_only_fields = ["code"]
+        fields = ["id", "code", "event", "event_title", "full_name", "phone", "email", "organisation", "attendee_type", "notes", "status", "payment_status", "amount", "paid_at", "created_at"]
+        read_only_fields = ["code", "payment_status", "amount", "paid_at"]  # changed only by the Mark paid / Undo actions
 
 
 class ProjectSerializer(serializers.ModelSerializer):

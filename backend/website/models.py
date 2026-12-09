@@ -2,7 +2,7 @@ import re
 import secrets
 
 from django.core.exceptions import ValidationError
-from django.core.validators import MaxValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 
@@ -114,6 +114,8 @@ class Event(Timestamped):
     description = models.TextField(blank=True, max_length=2000, help_text="What the event is about, shown on the Events and Register pages")
     description_kh = models.TextField(blank=True, max_length=3000)
     capacity = models.PositiveIntegerField(default=30)
+    ticket_price = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)],
+                                       help_text="USD per person. Empty or 0 means a free event")
     link = models.URLField(blank=True, max_length=500, help_text="News report, shown on past events")
     map_url = models.URLField(blank=True, max_length=500, help_text="Google Maps link. When empty, the website searches for the venue name")
     video_url = youtube_field()
@@ -129,6 +131,11 @@ class Event(Timestamped):
 
     def seats_taken(self):
         return self.registrations.exclude(status=RegistrationStatus.CANCELLED).count()
+
+    @property
+    def price(self):
+        """The ticket price when the event is paid, otherwise None."""
+        return self.ticket_price if self.ticket_price and self.ticket_price > 0 else None
 
 
 class EventPhoto(models.Model):
@@ -154,6 +161,12 @@ class RegistrationStatus(models.TextChoices):
     CANCELLED = "Cancelled"
 
 
+class PaymentStatus(models.TextChoices):
+    FREE = "Free"
+    AWAITING = "Awaiting payment"
+    PAID = "Paid"
+
+
 CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no 0, O, 1, I or L: easy to read out at the door
 
 
@@ -175,6 +188,9 @@ class Registration(Timestamped):
     attendee_type = models.CharField(max_length=40, blank=True)
     notes = models.TextField(blank=True)
     status = models.CharField(max_length=10, choices=RegistrationStatus.choices, default=RegistrationStatus.PENDING)
+    payment_status = models.CharField(max_length=20, choices=PaymentStatus.choices, default=PaymentStatus.FREE)
+    amount = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True, help_text="The ticket price when this person registered")
+    paid_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-created_at", "-id"]

@@ -907,3 +907,67 @@ class HealthTests(Base):
     def test_health_can_check_the_database(self):
         response = self.client.get("/api/health/?db=1")
         self.assertEqual(response.json(), {"status": "ok", "database": "ok"})
+
+
+class RegistrationPaymentTests(Base):
+    def register(self, event, **extra):
+        body = {"event_id": event.id, "full_name": "Dara", "phone_number": "012", "email": "d@x.com", "consent": "on", **extra}
+        return self.client.post("/api/event-registrations/", body, format="json")
+
+    def test_free_event_registration_is_free_with_no_amount(self):
+        for price in (None, 0):
+            event = self.event(capacity=5, ticket_price=price)
+            self.register(event)
+            row = event.registrations.get()
+            self.assertEqual((row.payment_status, row.amount), ("Free", None))
+
+    def test_paid_event_registration_waits_for_payment_and_keeps_the_price_it_had(self):
+        event = self.event(capacity=5, ticket_price="5.00")
+        self.register(event)
+        event.ticket_price = "9.00"  # a later price change must not touch earlier registrations
+        event.save()
+        row = event.registrations.get()
+        self.assertEqual((row.payment_status, str(row.amount), row.paid_at), ("Awaiting payment", "5.00", None))
+
+    def test_staff_mark_paid_and_undo(self):
+        event = self.event(capacity=5, ticket_price="5.00")
+        self.register(event)
+        row = event.registrations.get()
+        self.client.force_authenticate(self.admin)
+        paid = self.client.post(f"/api/admin/registrations/{row.id}/mark-paid/").json()
+        self.assertEqual((paid["payment_status"], paid["amount"]), ("Paid", "5.00"))
+        self.assertIsNotNone(paid["paid_at"])
+        undone = self.client.post(f"/api/admin/registrations/{row.id}/mark-unpaid/").json()
+        self.assertEqual((undone["payment_status"], undone["paid_at"]), ("Awaiting payment", None))
+
+    def test_free_registration_cannot_be_marked_paid_and_payment_cannot_be_edited_directly(self):
+        free = self.event(capacity=5)
+        self.register(free)
+        row = free.registrations.get()
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(self.client.post(f"/api/admin/registrations/{row.id}/mark-paid/").status_code, 400)
+        self.client.patch(f"/api/admin/registrations/{row.id}/", {"payment_status": "Paid", "amount": "99"}, format="json")
+        row.refresh_from_db()
+        self.assertEqual((row.payment_status, row.amount), ("Free", None))
+
+    def test_payment_filter_and_csv_columns(self):
+        paid_event = self.event(capacity=5, ticket_price="5.00")
+        self.register(paid_event)
+        self.register(paid_event, email="e@x.com")
+        self.register(self.event(capacity=5, title="Free one"), email="f@x.com")
+        first = paid_event.registrations.order_by("id").first()
+        self.client.force_authenticate(self.admin)
+        self.client.post(f"/api/admin/registrations/{first.id}/mark-paid/")
+        listed = self.client.get("/api/admin/registrations/?payment=Paid").json()
+        self.assertEqual([r["id"] for r in listed["results"]], [first.id])
+        csv = self.client.get("/api/admin/registrations/export/").content.decode()
+        self.assertIn("Payment,Amount (USD),Paid at", csv.splitlines()[0])
+        self.assertIn(",Paid,5.00,", csv)
+        self.assertIn(",Awaiting payment,5.00,,", csv)
+
+    def test_ticket_price_is_set_in_the_event_form_and_cannot_be_negative(self):
+        self.client.force_authenticate(self.admin)
+        body = {"title": "Gala", "date": str(timezone.localdate() + timedelta(days=30)), "capacity": 40, "status": "Draft"}
+        ok = self.client.post("/api/admin/events/", {**body, "ticket_price": "12.50"}, format="json")
+        self.assertEqual((ok.status_code, ok.json()["ticket_price"]), (201, "12.50"))
+        self.assertEqual(self.client.post("/api/admin/events/", {**body, "ticket_price": "-1"}, format="json").status_code, 400)

@@ -128,15 +128,35 @@ class RegistrationViewSet(AdminViewSet):
     permission_classes = [AreaPermission]
     area = "events"
     search_fields = ("full_name", "email", "phone", "organisation", "event__title", "code")
-    filter_params = {"event": "event_id"}
+    filter_params = {"event": "event_id", "payment": "payment_status"}
+
+    def _set_payment(self, request, pk, status):
+        registration = self.get_object()
+        if registration.amount is None:
+            return Response({"detail": "This registration is free, so there is no payment to change."}, status=400)
+        registration.payment_status = status
+        registration.paid_at = timezone.now() if status == models.PaymentStatus.PAID else None
+        registration.save(update_fields=["payment_status", "paid_at", "updated_at"])
+        return Response(self.get_serializer(registration).data)
+
+    @action(detail=True, methods=["post"], url_path="mark-paid")
+    def mark_paid(self, request, pk=None):
+        """For money received outside the website: cash at the door or a bank transfer."""
+        return self._set_payment(request, pk, models.PaymentStatus.PAID)
+
+    @action(detail=True, methods=["post"], url_path="mark-unpaid")
+    def mark_unpaid(self, request, pk=None):
+        return self._set_payment(request, pk, models.PaymentStatus.AWAITING)
 
     @action(detail=False)
     def export(self, request):
         rows = self.filter_queryset(self.get_queryset())
         return csv_response(
             "registrations.csv",
-            ["Reference", "Event", "Date", "Name", "Phone", "Email", "Company / school", "Type", "Status", "Notes"],
-            ([r.code, r.event.title, r.event.date, r.full_name, r.phone, r.email, r.organisation, r.attendee_type, r.status, r.notes] for r in rows),
+            ["Reference", "Event", "Date", "Name", "Phone", "Email", "Company / school", "Type", "Status", "Payment", "Amount (USD)", "Paid at", "Notes"],
+            ([r.code, r.event.title, r.event.date, r.full_name, r.phone, r.email, r.organisation, r.attendee_type, r.status,
+              r.payment_status, r.amount if r.amount is not None else "", timezone.localtime(r.paid_at).strftime("%Y-%m-%d %H:%M") if r.paid_at else "", r.notes]
+             for r in rows),
         )
 
 

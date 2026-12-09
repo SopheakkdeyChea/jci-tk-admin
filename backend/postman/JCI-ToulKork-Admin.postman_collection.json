@@ -493,6 +493,43 @@
       ]
     },
     {
+      "name": "Registration payments",
+      "item": [
+        {
+          "name": "List paid",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/admin/registrations/?payment=Paid"
+          }
+        },
+        {
+          "name": "List awaiting payment",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/admin/registrations/?payment=Awaiting payment"
+          }
+        },
+        {
+          "name": "Mark paid (cash or bank transfer)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/admin/registrations/{{registration_id}}/mark-paid/"
+          }
+        },
+        {
+          "name": "Undo paid",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/admin/registrations/{{registration_id}}/mark-unpaid/"
+          }
+        }
+      ]
+    },
+    {
       "name": "Projects",
       "item": [
         {
