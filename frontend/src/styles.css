@@ -38,7 +38,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .side .logo { display: block; width: 130px; height: auto; }
 .side .menu { display: none; border: 1px solid rgba(255,255,255,.25); background: transparent; color: #fff; border-radius: 10px; width: 42px; height: 42px; cursor: pointer; align-items: center; justify-content: center; }
 .side nav { display: flex; flex-direction: column; gap: 2px; }
-.nav { position: relative; display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 0 12px; border-radius: 10px; color: #C9D6F0; font-weight: 600; text-decoration: none; }
+.nav-group { display: flex; flex-direction: column; gap: 2px; }
+.nav-title { margin: 14px 0 4px; padding: 0 12px; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #93A6CC; }
+.nav-group:first-child .nav-title { margin-top: 4px; }
+.nav { position: relative; display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 12px; border-radius: 10px; color: #C9D6F0; font-weight: 600; text-decoration: none; }
 .nav svg { flex: none; opacity: .85; }
 .nav-label { flex: 1; }
 .nav:hover { background: rgba(255,255,255,.07); color: #fff; }
@@ -80,7 +83,7 @@ main > form { display: flex; flex-direction: column; gap: 16px; }
 .btn.small { min-height: 34px; padding: 0 12px; font-size: 13px; }
 .icon { border: 0; background: none; cursor: pointer; padding: 6px 8px; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
-.actions.tight { margin: 0; gap: 6px; flex-wrap: nowrap; justify-content: flex-end; }
+.actions.tight { margin: 0; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .toolbar .actions { margin: 0; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }

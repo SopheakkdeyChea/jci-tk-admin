@@ -51,9 +51,8 @@ export default function Registrations() {
   const columns = [
     ['Name', (r) => <><strong>{r.full_name}</strong><div className="muted small-text">{r.code}</div>{r.notes && <div className="muted small-text">{r.notes}</div>}</>],
     ...(event ? [] : [['Event', (r) => r.event_title]]),
-    ['Contact', (r) => <><div className="nowrap">{r.phone}</div><div className="muted small-text">{r.email}</div></>],
-    ['Company / school', (r) => r.organisation || '—'],
-    ['Type', (r) => r.attendee_type || '—'],
+    ['Contact', (r) => <><div className="nowrap">{r.phone}</div><div className="muted small-text" style={{ overflowWrap: 'anywhere' }}>{r.email}</div></>],
+    ['Company / school', (r) => <>{r.organisation || '—'}{r.attendee_type && <div className="muted small-text">{r.attendee_type}</div>}</>],
     ['Status', (r) => <Pill value={r.status} />],
     ['Payment', (r) => (r.amount == null ? <Pill value="Free" /> : (
       <>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import Icon from './icons.jsx';
 import ProfileDialog from './ProfileDialog.jsx';
+import { NAV_GROUPS } from '../nav.js';
 import { useTheme } from './theme.js';
 
 const SITE = import.meta.env.VITE_PUBLIC_SITE_URL || 'http://localhost:5173';
@@ -40,13 +41,22 @@ export default function Layout({ items, badges, user, toast, onDismiss, onSignOu
           </button>
         </div>
         <nav aria-label="Main">
-          {items.map((n) => (
-            <NavLink key={n.path} to={n.path} end className="nav">
-              <Icon name={n.icon} />
-              <span className="nav-label">{n.label}</span>
-              {badges[n.badge] > 0 && <span className="badge">{badges[n.badge]}</span>}
-            </NavLink>
-          ))}
+          {NAV_GROUPS.map((group) => {
+            const inGroup = items.filter((n) => n.group === group);
+            if (!inGroup.length) return null; // nothing here this person may open: no heading either
+            return (
+              <div key={group} className="nav-group" role="group" aria-labelledby={`nav-${group}`}>
+                <div className="nav-title" id={`nav-${group}`}>{group}</div>
+                {inGroup.map((n) => (
+                  <NavLink key={n.path} to={n.path} end className="nav">
+                    <Icon name={n.icon} />
+                    <span className="nav-label">{n.label}</span>
+                    {badges[n.badge] > 0 && <span className="badge">{badges[n.badge]}</span>}
+                  </NavLink>
+                ))}
+              </div>
+            );
+          })}
         </nav>
       </aside>
       <main>
