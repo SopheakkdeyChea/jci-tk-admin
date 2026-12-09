@@ -122,7 +122,9 @@ class PublicFormTests(Base):
     def test_registration_capacity_and_duplicates(self):
         event = self.event()
         self.assertEqual(self.registration().status_code, 201)
-        self.assertEqual(self.registration().status_code, 201)  # same email: no second row
+        again = self.registration()  # same email: refused, no second row
+        self.assertEqual(again.status_code, 400)
+        self.assertIn("already registered", again.json()["email"][0])
         self.assertEqual(event.registrations.count(), 1)
         self.assertEqual(self.registration(email="b@x.com").status_code, 201)
         self.assertEqual(self.registration(email="c@x.com").status_code, 400)  # full
@@ -883,14 +885,14 @@ class RegistrationReferenceTests(Base):
         body = {"event_id": event.id, "full_name": "Dara", "phone_number": "012", "email": "d@x.com", "consent": "on", **extra}
         return self.client.post("/api/event-registrations/", body, format="json")
 
-    def test_new_registration_gets_a_reference_and_a_repeat_does_not_reveal_it(self):
+    def test_new_registration_gets_a_reference_and_a_repeat_is_refused_without_a_code(self):
         event = self.event(capacity=5)
         first = self.register(event)
         reference = first.json()["reference"]
         self.assertRegex(reference, r"^JCI-[A-HJKMNP-Z2-9]{8}$")
         self.assertEqual(event.registrations.get().code, reference)
-        again = self.register(event)  # same email: nothing new, and the first person's code is not given out
-        self.assertEqual(again.status_code, 201)
+        again = self.register(event)  # same email: refused, and the first person's code is not given out
+        self.assertEqual(again.status_code, 400)
         self.assertNotIn("reference", again.json())
         other = self.register(event, email="e@x.com").json()["reference"]
         self.assertNotEqual(other, reference)
@@ -946,6 +948,13 @@ class RegistrationPaymentTests(Base):
         self.assertEqual(got["Student"], (None, "Free"))  # 0 means free for students
         self.assertEqual(got["Guest"], ("20.00", "Awaiting payment"))
         self.assertEqual(got[""], ("20.00", "Awaiting payment"))
+
+    def test_cancelled_registration_can_register_again(self):
+        event = self.event(capacity=5)
+        self.register(event)
+        event.registrations.update(status="Cancelled")
+        self.assertEqual(self.register(event).status_code, 201)
+        self.assertEqual(event.registrations.count(), 2)
 
     def test_empty_discount_means_the_ticket_price_and_public_feed_lists_all_three(self):
         event = self.event(title="Gala", status="Published", ticket_price="20.00", member_price="12.00")

@@ -131,7 +131,7 @@ class RegisterForEvent(PublicForm):
         if not event:
             raise serializers.ValidationError({"event_title": ["This event is not open for registration."]})
         if event.registrations.filter(email__iexact=data["email"]).exclude(status="Cancelled").exists():
-            return  # already registered: answer the same way and do not duplicate
+            raise serializers.ValidationError({"email": ["You are already registered for this event with this email."]})
         if event.seats_taken() >= event.capacity:
             raise serializers.ValidationError({"detail": "Sorry, this event is full."})
         price = event.price_for(data["you_are"])  # copied now, so a later price change does not change this registration
