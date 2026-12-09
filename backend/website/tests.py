@@ -937,6 +937,23 @@ class RegistrationPaymentTests(Base):
         row = event.registrations.get()
         self.assertEqual((row.payment_status, str(row.amount), row.paid_at), ("Awaiting payment", "5.00", None))
 
+    def test_members_and_students_pay_their_own_price_and_guests_the_ticket_price(self):
+        event = self.event(capacity=9, ticket_price="20.00", member_price="12.00", student_price="0")
+        for n, kind in enumerate(["JCI member", "Student", "Guest", ""]):
+            self.register(event, email=f"p{n}@x.com", you_are=kind)
+        got = {r.attendee_type: (r.amount and str(r.amount), r.payment_status) for r in event.registrations.all()}
+        self.assertEqual(got["JCI member"], ("12.00", "Awaiting payment"))
+        self.assertEqual(got["Student"], (None, "Free"))  # 0 means free for students
+        self.assertEqual(got["Guest"], ("20.00", "Awaiting payment"))
+        self.assertEqual(got[""], ("20.00", "Awaiting payment"))
+
+    def test_empty_discount_means_the_ticket_price_and_public_feed_lists_all_three(self):
+        event = self.event(title="Gala", status="Published", ticket_price="20.00", member_price="12.00")
+        self.register(event, you_are="Student")
+        self.assertEqual(str(event.registrations.get().amount), "20.00")
+        shown = next(e for e in self.client.get("/api/public/content/").json()["events"] if e["title"] == "Gala")
+        self.assertEqual((shown["ticket_price"], shown["member_price"], shown["student_price"]), ("20.00", "12.00", None))
+
     def test_staff_mark_paid_and_undo(self):
         event = self.event(capacity=5, ticket_price="5.00")
         self.register(event)

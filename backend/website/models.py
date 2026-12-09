@@ -116,6 +116,10 @@ class Event(Timestamped):
     capacity = models.PositiveIntegerField(default=30)
     ticket_price = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)],
                                        help_text="USD per person. Empty or 0 means a free event")
+    member_price = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)],
+                                       help_text="USD for JCI members. Empty means the normal ticket price")
+    student_price = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)],
+                                        help_text="USD for students. Empty means the normal ticket price")
     link = models.URLField(blank=True, max_length=500, help_text="News report, shown on past events")
     map_url = models.URLField(blank=True, max_length=500, help_text="Google Maps link. When empty, the website searches for the venue name")
     video_url = youtube_field()
@@ -136,6 +140,17 @@ class Event(Timestamped):
     def price(self):
         """The ticket price when the event is paid, otherwise None."""
         return self.ticket_price if self.ticket_price and self.ticket_price > 0 else None
+
+    def price_for(self, attendee_type):
+        """What this person pays: JCI members and students may have their own price, everyone else pays the ticket price.
+        An empty discount field means no discount; 0 means free for that group. None means free."""
+        own = {"JCI member": self.member_price, "Student": self.student_price}.get(attendee_type)
+        value = own if own is not None else self.ticket_price
+        return value if value and value > 0 else None
+
+    @property
+    def is_paid(self):
+        return any(v and v > 0 for v in (self.ticket_price, self.member_price, self.student_price))
 
 
 class EventPhoto(models.Model):

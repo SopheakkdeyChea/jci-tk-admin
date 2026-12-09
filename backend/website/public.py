@@ -134,7 +134,7 @@ class RegisterForEvent(PublicForm):
             return  # already registered: answer the same way and do not duplicate
         if event.seats_taken() >= event.capacity:
             raise serializers.ValidationError({"detail": "Sorry, this event is full."})
-        price = event.price  # copied now, so a later price change does not change this registration
+        price = event.price_for(data["you_are"])  # copied now, so a later price change does not change this registration
         registration = models.Registration.objects.create(
             event=event, full_name=data["full_name"], phone=data["phone_number"], email=data["email"],
             organisation=data["company_or_school"], attendee_type=data["you_are"], notes=data["notes_or_special"],
@@ -216,6 +216,8 @@ def public_events(request=None):
          "description": e.description, "description_kh": e.description_kh, "link": e.link, "map_url": e.map_url, "video_url": e.video_url, "sample": e.sample, "full": e.taken >= e.capacity,
          "spots_left": max(e.capacity - e.taken, 0),
          "ticket_price": str(e.price) if e.price else None,
+         "member_price": None if e.member_price is None else str(e.member_price),
+         "student_price": None if e.student_price is None else str(e.student_price),
          "photos": [{"thumb": resized(absolute(p.image), 600), "url": resized(absolute(p.image), 1600)} for p in e.photos.all()],
          "image": absolute(e.image) if e.image else None}
         for e in rows.order_by("date", "id")
