@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import Loader from './Loader.jsx';
 
 const TONES = {
   blue: ['New', 'Ongoing'],
@@ -62,7 +63,7 @@ export function Table({ columns, rows, loading, selected }) {
           </tbody>
         </table>
       </div>
-      {loading && !rows?.length && <div className="empty">Loading…</div>}
+      {loading && !rows?.length && <Loader />}
       {!loading && !rows?.length && <div className="empty">Nothing here yet.</div>}
     </>
   );

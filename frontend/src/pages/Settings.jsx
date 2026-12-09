@@ -4,6 +4,7 @@ import useLoad from '../api/useLoad.js';
 import Field from '../components/Field.jsx';
 import { ErrorBox } from '../components/ui.jsx';
 import { useApp } from '../context.js';
+import Loader from '../components/Loader.jsx';
 
 const CARDS = [
   ['Contact details', [
@@ -52,7 +53,7 @@ export default function Settings() {
     }
   }
 
-  if (!form) return loading ? <div className="empty">Loading…</div> : <ErrorBox message={error} />;
+  if (!form) return loading ? <Loader /> : <ErrorBox message={error} />;
   return (
     <form onSubmit={save} noValidate>
       <div className="cards2">

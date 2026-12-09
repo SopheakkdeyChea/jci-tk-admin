@@ -1,6 +1,7 @@
 import useLoad from '../api/useLoad.js';
 import ResourcePage from '../components/ResourcePage.jsx';
 import { formatDate, money, Pill, today } from '../components/ui.jsx';
+import Loader from '../components/Loader.jsx';
 
 const KINDS = ['Membership fee', 'Event fee', 'Donation'];
 const METHODS = ['KHQR', 'Cash', 'Bank transfer'];
@@ -10,7 +11,7 @@ export default function Payments() {
   const members = useLoad('/api/admin/payments/member-options/');
   const publicSettings = useLoad('/api/admin/payments/defaults/');
 
-  if (!members.data || publicSettings.loading) return <div className="empty">{members.error || 'Loading…'}</div>;
+  if (!members.data || publicSettings.loading) return (members.error ? <div className="empty">{members.error}</div> : <Loader />);
 
   const fields = [
     { name: 'member', label: 'Member', type: 'select', required: true, wide: true, options: [['', 'Choose…'], ...members.data.map((m) => [m.id, m.name])] },

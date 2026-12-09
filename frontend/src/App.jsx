@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { api, hasSession, logout, setOnExpired } from './api/client.js';
 import Layout from './components/Layout.jsx';
+import Loader from './components/Loader.jsx';
 import { AppContext } from './context.js';
 import { allowed, NAV } from './nav.js';
 import About from './pages/About.jsx';
@@ -73,7 +74,7 @@ export default function App() {
   if (location.pathname.startsWith('/set-password/')) {
     return <Routes><Route path="/set-password/:uid/:token" element={<SetPassword onDone={signOut} />} /></Routes>;
   }
-  if (checking) return <div className="empty">Loading…</div>;
+  if (checking) return <Loader page />;
   if (!user) return <Login onSignedIn={loadUser} problem={problem} />;
 
   const items = NAV.filter((n) => allowed(user, n.area));
@@ -83,7 +84,7 @@ export default function App() {
         <Routes>
           {items.map(({ path }) => {
             const Page = PAGES[path];
-            return <Route key={path} path={path} element={<Suspense fallback={<div className="empty">Loading…</div>}><Page key={location.search} /></Suspense>} />;
+            return <Route key={path} path={path} element={<Suspense fallback={<Loader />}><Page key={location.search} /></Suspense>} />;
           })}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

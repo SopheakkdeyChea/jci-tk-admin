@@ -5,6 +5,7 @@ import Field from '../components/Field.jsx';
 import ResourcePage from '../components/ResourcePage.jsx';
 import { ErrorBox } from '../components/ui.jsx';
 import { useApp } from '../context.js';
+import Loader from '../components/Loader.jsx';
 
 const pair = (name, label, extra = {}) => [
   { name, label: `${label} (English)`, wide: true, ...extra },
@@ -65,7 +66,7 @@ export default function About() {
     }
   }
 
-  if (!form) return loading ? <div className="empty">Loading…</div> : <ErrorBox message={error} />;
+  if (!form) return loading ? <Loader /> : <ErrorBox message={error} />;
   const photo = typeof form.team_photo === 'string' ? form.team_photo : data?.team_photo;
   return (
     <>
