@@ -657,6 +657,14 @@ class EventExtrasTests(Base):
         models.Registration.objects.create(event=event, full_name="Last", phone="1", email="l@x.com")
         self.assertEqual((self.public_event("Training")["spots_left"], self.public_event("Training")["full"]), (0, True))
 
+    def test_ticket_price_is_public_and_free_events_have_none(self):
+        self.event(title="Paid", status="Published", ticket_price="25.50")
+        self.event(title="Zero", status="Published", ticket_price="0")
+        self.event(title="Blank", status="Published")
+        self.assertEqual(self.public_event("Paid")["ticket_price"], "25.50")
+        self.assertIsNone(self.public_event("Zero")["ticket_price"])
+        self.assertIsNone(self.public_event("Blank")["ticket_price"])
+
     @media()
     def test_admin_uploads_photos_and_they_show_on_the_website(self):
         event = self.event(title="Done", status="Published")
