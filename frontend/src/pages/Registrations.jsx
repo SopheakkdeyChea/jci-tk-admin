@@ -9,7 +9,7 @@ const STATUSES = ['Pending', 'Confirmed', 'Attended', 'Cancelled'];
 const PAYMENTS = ['Free', 'Awaiting payment', 'Paid'];
 const NEXT = {
   Pending: [['Confirm', 'Confirmed'], ['Cancel', 'Cancelled']],
-  Confirmed: [['Mark attended', 'Attended'], ['Cancel', 'Cancelled']],
+  Confirmed: [['Check in', 'Attended'], ['Cancel', 'Cancelled']],
   Attended: [['Undo', 'Confirmed']],
   Cancelled: [['Undo', 'Pending']],
 };
@@ -49,8 +49,7 @@ export default function Registrations() {
   }
 
   const columns = [
-    ['Name', (r) => <><strong>{r.full_name}</strong><div className="muted small-text">{r.code}</div>{r.notes && <div className="muted small-text">{r.notes}</div>}</>],
-    ...(event ? [] : [['Event', (r) => r.event_title]]),
+    ['Name', (r) => <><strong>{r.full_name}</strong>{!event && <div className="small-text">{r.event_title}</div>}<div className="muted small-text">{r.code}</div>{r.notes && <div className="muted small-text">{r.notes}</div>}</>],
     ['Contact', (r) => <><div className="nowrap">{r.phone}</div><div className="muted small-text" style={{ overflowWrap: 'anywhere' }}>{r.email}</div></>],
     ['Company / school', (r) => <>{r.organisation || '—'}{r.attendee_type && <div className="muted small-text">{r.attendee_type}</div>}</>],
     ['Status', (r) => <Pill value={r.status} />],
@@ -61,8 +60,9 @@ export default function Registrations() {
         {r.amount != null && (r.payment_status === 'Paid'
           ? <button type="button" className="btn small" onClick={() => pay(r, false)}>Mark unpaid</button>
           : <button type="button" className="btn small primary" onClick={() => pay(r, true)}>Mark as paid</button>)}
-        {NEXT[r.status].map(([text, value]) => (
-          <button key={text} type="button" className="btn small" onClick={() => move(r, value)}>{text}</button>
+        {NEXT[r.status].map(([text, value]) => (text === 'Cancel'
+          ? <button key={text} type="button" className="btn small icon danger" title="Cancel registration" aria-label={`Cancel registration of ${r.full_name}`} onClick={() => move(r, value)}>✕</button>
+          : <button key={text} type="button" className="btn small" onClick={() => move(r, value)}>{text}</button>
         ))}
       </div>
     )],
