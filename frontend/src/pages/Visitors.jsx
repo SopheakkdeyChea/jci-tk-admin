@@ -3,7 +3,6 @@ import 'flag-icons/css/flag-icons.min.css';
 import useLoad from '../api/useLoad.js';
 import Icon from '../components/icons.jsx';
 import { Chips, ErrorBox, formatDate, Table } from '../components/ui.jsx';
-import Loader from '../components/Loader.jsx';
 
 const PERIODS = [['7', '7 days'], ['30', '30 days'], ['90', '90 days'], ['365', '1 year']];
 const UNKNOWN = 'ZZ';
@@ -138,7 +137,7 @@ export default function Visitors() {
     return (data?.countries || []).map((c) => ({ ...c, id: c.code })).filter((c) => !q || countryName(c.code).toLowerCase().includes(q) || c.code.toLowerCase() === q);
   }, [data, query]);
 
-  if (!data) return loading ? <Loader /> : <ErrorBox message={error} />;
+  if (!data) return loading ? <div className="empty">Loading…</div> : <ErrorBox message={error} />;
 
   const top = data.countries.find((c) => c.code !== UNKNOWN);
   return (

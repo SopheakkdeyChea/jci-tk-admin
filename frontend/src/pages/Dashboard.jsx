@@ -2,13 +2,12 @@ import { Link } from 'react-router-dom';
 import useLoad from '../api/useLoad.js';
 import Icon from '../components/icons.jsx';
 import { ErrorBox, formatDate, Pill, Table } from '../components/ui.jsx';
-import Loader from '../components/Loader.jsx';
 
 const ICONS = { applications: 'applications', events: 'events', registrations: 'registrations', enquiries: 'enquiries', members: 'members', fees: 'fees' };
 
 export default function Dashboard() {
   const { data, error, loading } = useLoad('/api/admin/dashboard/');
-  if (loading && !data) return <Loader />;
+  if (loading && !data) return <div className="empty">Loading…</div>;
   if (!data) return <ErrorBox message={error} />;
 
   return (

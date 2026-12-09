@@ -5,7 +5,6 @@ import useLoad from '../api/useLoad.js';
 import ResourcePage from '../components/ResourcePage.jsx';
 import { Chips, ErrorBox } from '../components/ui.jsx';
 import { useApp } from '../context.js';
-import Loader from '../components/Loader.jsx';
 
 const GROUPS = ['Executive officers', 'Vice Presidents', 'Advisors and committee', 'Directors'];
 
@@ -27,7 +26,7 @@ export default function Board() {
     }
   }
 
-  if (!years.data) return <><ErrorBox message={years.error} />{years.loading && <Loader />}</>;
+  if (!years.data) return <><ErrorBox message={years.error} />{years.loading && <div className="empty">Loading…</div>}</>;
 
   const yearBar = (
     <div className="toolbar">
